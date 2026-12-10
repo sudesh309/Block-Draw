@@ -16,6 +16,7 @@ const ICONS: Record<string, string> = {
 	redo: "M15 14l5-5-5-5 M20 9H9a5 5 0 0 0 0 10h3",
 	export: "M12 3v12 M7 10l5 5 5-5 M5 21h14",
 	frames: "M4 6h16 M4 12h16 M4 18h10",
+	graph: "M6 5a2 2 0 1 0 0 .01 M6 19a2 2 0 1 0 0 .01 M18 12a2 2 0 1 0 0 .01 M8 6l8 5 M8 18l8-5",
 	"zoom-in": "M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14z M21 21l-5-5 M11 8v6 M8 11h6",
 	"zoom-out": "M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14z M21 21l-5-5 M8 11h6",
 	fit: "M3 8V3h5 M21 8V3h-5 M3 16v5h5 M21 16v5h-5",

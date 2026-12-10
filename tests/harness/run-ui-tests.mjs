@@ -1955,6 +1955,64 @@ test("presenting shows a frame's description as notes, a timer, and B blanks the
 	assert.equal(await page.locator(".bd-blank, .bd-notes-off, .bd-present-notes").count(), 0, "nothing is left behind");
 });
 
+test("L lays blocks out along their links as one undo step; Shift+L flows down", async () => {
+	const ids = await page.evaluate(() => {
+		const ed = window.bd.editor;
+		const mk = (x, y, title) => ed.makeBlock({ x, y, width: 160, height: 80 }, { title });
+		const [a, b, c, d] = [mk(600, 400, "A"), mk(100, 100, "B"), mk(100, 400, "C"), mk(600, 100, "D")];
+		ed.insertBlocks([a, b, c, d]);
+		ed.connect(a.id, b.id);
+		ed.connect(b.id, c.id);
+		ed.connect(a.id, d.id);
+		ed.clearSelection();
+		return { a: a.id, b: b.id, c: c.id, d: d.id };
+	});
+	const before = await els();
+	await page.keyboard.press("l");
+	const at = async () => Object.fromEntries((await els()).filter((e) => e.type === "block").map((e) => [e.title, e]));
+	let p = await at();
+	assert.ok(p.A.x < p.B.x && p.B.x < p.C.x, "each step of the flow is further right");
+	assert.equal(p.B.x, p.D.x, "blocks on the same layer line up");
+	assert.ok(Math.abs(p.B.y - p.D.y) >= 80, "and do not overlap");
+	await page.keyboard.press("Shift+L");
+	p = await at();
+	assert.ok(p.A.y < p.B.y && p.B.y < p.C.y, "Shift+L flows downwards");
+	await page.keyboard.press("Control+z");
+	await page.keyboard.press("Control+z");
+	assert.deepEqual(await els(), before, "two undos restore the drawing");
+});
+
+test("the graph panel shows the critical path, loops and unlinked blocks, and highlights them", async () => {
+	await page.evaluate(() => {
+		const ed = window.bd.editor;
+		const mk = (x, y, title) => ed.makeBlock({ x, y, width: 160, height: 80 }, { title });
+		const [a, b, c, lone] = [mk(0, 0, "Gateway"), mk(300, 0, "Orders"), mk(600, 0, "Billing"), mk(0, 300, "Legacy")];
+		ed.insertBlocks([a, b, c, lone]);
+		ed.connect(a.id, b.id);
+		ed.connect(b.id, c.id);
+		ed.connect(c.id, b.id);
+		ed.clearSelection();
+	});
+	await page.keyboard.press("Shift+G");
+	assert.equal(await page.locator(".bd-graph-panel.is-open").count(), 1);
+	assert.match(await page.textContent(".bd-graph-stats"), /^4 blocks · 3 links · 2 groups/);
+	const item = (label) => page.locator(".bd-graph-item", { hasText: label }).first();
+	assert.match(await item("Loop 1").textContent(), /Orders ↔ Billing/);
+	assert.match(await item("Unlinked blocks").textContent(), /Legacy/);
+	await item("Critical path").click();
+	await frame();
+	assert.equal(await page.locator(".bd-svg.bd-tracing").count(), 1, "the path is highlighted on the canvas");
+	assert.match(await page.textContent(".bd-hint"), /^Critical path/);
+	await page.keyboard.press("Escape");
+	await frame();
+	assert.equal(await page.locator(".bd-svg.bd-tracing").count(), 0, "Esc clears the highlight");
+	const before = await els();
+	await page.locator(".bd-graph-button", { hasText: "Top to bottom" }).click();
+	assert.notDeepEqual(await els(), before, "the panel's layout buttons arrange the drawing");
+	await page.keyboard.press("Shift+G");
+	assert.equal(await page.locator(".bd-graph-panel.is-open").count(), 0);
+});
+
 test("web fonts are opt-in: the font picker explains it, and nothing is requested", async () => {
 	const b = await addBlock(300, 250, "Fonts");
 	const c = await centerOf(b.id);

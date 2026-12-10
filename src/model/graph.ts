@@ -8,6 +8,8 @@ export interface DependencyTrace {
 	downstream: Set<string>;
 	/** Connectors on any upstream or downstream path. */
 	connectors: Set<string>;
+	/** Status line text instead of the upstream/downstream counts (graph analysis highlights). */
+	label?: string;
 }
 
 /**

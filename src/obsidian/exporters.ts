@@ -3,7 +3,7 @@ import type { Capability } from "../kernel/settings";
 import { parseDrawing, serializeDrawing } from "../model/file";
 import type { DrawingFile } from "../model/types";
 import type { BlockDrawView } from "./BlockDrawView";
-import { copyJson, exportGoogleSheets, exportJsonFile, exportPngFile, exportSvgFile, exportXlsxFile, type ExportContext } from "./exports";
+import { copyJson, copyMermaid, exportGoogleSheets, exportGraphFile, exportJsonFile, exportPngFile, exportSvgFile, exportXlsxFile, type ExportContext } from "./exports";
 
 export interface ExportJob {
 	file: TFile;
@@ -95,6 +95,50 @@ export const EXPORTERS = {
 		command: { id: "copy-json", name: "Copy JSON to clipboard" },
 		menus: ["view"],
 		run: (ctx, { file, drawing }) => copyJson(ctx, file, drawing),
+	},
+	mermaid: {
+		label: "Export Mermaid (.mmd)",
+		icon: "git-fork",
+		command: { id: "export-mermaid", name: "Export Mermaid diagram (.mmd)" },
+		menus: ["view", "file"],
+		separator: true,
+		run: async (ctx, { file, drawing }) => {
+			await exportGraphFile(ctx, file, drawing, "mermaid");
+		},
+	},
+	"copy-mermaid": {
+		label: "Copy as Mermaid for a note",
+		icon: "git-fork",
+		command: { id: "copy-mermaid", name: "Copy as Mermaid for a note" },
+		menus: ["view"],
+		run: (_ctx, { drawing }) => copyMermaid(drawing),
+	},
+	dot: {
+		label: "Export Graphviz DOT (.dot)",
+		icon: "git-fork",
+		command: { id: "export-dot", name: "Export Graphviz DOT (.dot)" },
+		menus: ["view", "file"],
+		run: async (ctx, { file, drawing }) => {
+			await exportGraphFile(ctx, file, drawing, "dot");
+		},
+	},
+	plantuml: {
+		label: "Export PlantUML (.puml)",
+		icon: "git-fork",
+		command: { id: "export-plantuml", name: "Export PlantUML (.puml)" },
+		menus: ["view", "file"],
+		run: async (ctx, { file, drawing }) => {
+			await exportGraphFile(ctx, file, drawing, "plantuml");
+		},
+	},
+	graphml: {
+		label: "Export GraphML (.graphml)",
+		icon: "git-fork",
+		command: { id: "export-graphml", name: "Export GraphML (.graphml) for yEd, Gephi, NetworkX" },
+		menus: ["view", "file"],
+		run: async (ctx, { file, drawing }) => {
+			await exportGraphFile(ctx, file, drawing, "graphml");
+		},
 	},
 	png: {
 		label: "Export as PNG",

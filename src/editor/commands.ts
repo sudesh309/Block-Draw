@@ -1,6 +1,7 @@
 import { compileKeymap, formatChord, formatKeys, type CommandDef } from "../kernel/commands";
 import { isBlock, isBox, isConnector, isFrame } from "../model/types";
 import type { Editor } from "./Editor";
+import { arrangeBlocks } from "./ui/GraphPanel";
 
 export type EditorCommand = CommandDef<Editor>;
 
@@ -21,6 +22,7 @@ export const COMMANDS: readonly EditorCommand[] = [
 	{ id: "zoom-in", group: "View", label: "Zoom in", keys: ["Plus", "="], run: (ed) => ed.zoomAt(1.2) },
 	{ id: "zoom-out", group: "View", label: "Zoom out", keys: ["Minus", "_"], run: (ed) => ed.zoomAt(1 / 1.2) },
 	{ id: "find", group: "View", label: "Find a block, frame or link by its text", keys: ["Mod+F"], run: (ed) => ed.toolbar.find.toggle(true) },
+	{ id: "graph", group: "View", label: "Graph panel: auto-layout, critical path, loops, hubs", keys: ["Shift+G"], run: (ed) => ed.toolbar.graph.toggle() },
 	{ id: "toggle-grid", group: "View", label: "Grid on or off", keys: ["G"], run: (ed) => ed.setOptions({ showGrid: !ed.options.showGrid }) },
 
 	{ id: "tool-select", group: "Draw", label: "Select tool", keys: ["V", "1"], run: (ed) => ed.setTool("select") },
@@ -52,6 +54,8 @@ export const COMMANDS: readonly EditorCommand[] = [
 			return true;
 		},
 	},
+	{ id: "layout-down", group: "Edit", label: "Auto-layout top to bottom (the selection, or everything)", keys: ["Shift+L"], edits: true, run: (ed) => arrangeBlocks(ed, "down") },
+	{ id: "layout-right", group: "Edit", label: "Auto-layout left to right (the selection, or everything)", keys: ["L"], edits: true, run: (ed) => arrangeBlocks(ed, "right") },
 	{ id: "redo", group: "Edit", label: "Redo", keys: ["Mod+Shift+Z", "Mod+Y"], edits: true, run: (ed) => ed.redo() },
 	{ id: "undo", group: "Edit", label: "Undo", keys: ["Mod+Z"], edits: true, run: (ed) => ed.undo() },
 	{ id: "select-all", group: "Edit", label: "Select everything", keys: ["Mod+A"], run: (ed) => ed.selectAll() },
@@ -134,6 +138,7 @@ export const COMMANDS: readonly EditorCommand[] = [
 			if (ed.pointer.cancel()) return true;
 			if (ed.help.isOpen()) ed.help.toggle(false);
 			else if (ed.traceRootId) ed.clearTrace();
+			else if (ed.toolbar.graph.clearHighlight()) return true;
 			else if (ed.tool !== "select") ed.setTool("select");
 			else if (ed.selection.size) ed.clearSelection();
 			else return false;

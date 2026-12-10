@@ -68,6 +68,8 @@ Press **?** in the editor for this list.
 | Keys | Action |
 | --- | --- |
 | Enter | Edit the selected element's text |
+| Shift+L | Auto-layout top to bottom (the selection, or everything) |
+| L | Auto-layout left to right (the selection, or everything) |
 | Ctrl/Cmd+Shift+Z or Ctrl/Cmd+Y | Redo |
 | Ctrl/Cmd+Z | Undo |
 | Ctrl/Cmd+A | Select everything |
@@ -107,6 +109,7 @@ Press **?** in the editor for this list.
 | + or = | Zoom in |
 | − or _ | Zoom out |
 | Ctrl/Cmd+F | Find a block, frame or link by its text |
+| Shift+G | Graph panel: auto-layout, critical path, loops, hubs |
 | G | Grid on or off |
 
 **Present**

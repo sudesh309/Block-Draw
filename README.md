@@ -1,6 +1,6 @@
 # Block Draw for Obsidian
 
-Draw block diagrams in Obsidian: titled blocks, links and frames. Then present them, or export to **Google Sheets**, **Excel**, **JSON**, **SVG** or **PNG**.
+Draw block diagrams in Obsidian: titled blocks, links and frames. Then present them, or export to **Google Sheets**, **Excel**, **JSON**, **SVG**, **PNG**, **Mermaid**, **Graphviz DOT**, **PlantUML** or **GraphML**.
 
 ![Block Draw in Obsidian: two frames, linked blocks and the frames panel](docs/images/editor.png)
 
@@ -12,7 +12,8 @@ Draw block diagrams in Obsidian: titled blocks, links and frames. Then present t
 - **Explain**: tags (“Service · Java”), plus comments and descriptions that you can show or hide, also while presenting.
 - **Present**: press **P** for a full-screen slideshow, one slide per frame, with a laser pointer, speaker notes, a timer and a blank-screen key. Click a block to spotlight what it depends on.
 - **Show data flow**: animated flow along links, running both ways on two-way links.
-- **Export**: Google Sheets (one tab per frame), Excel, JSON, SVG and PNG.
+- **Export**: Google Sheets (one tab per frame), Excel, JSON, SVG and PNG, and as a graph: Mermaid, Graphviz DOT, PlantUML and GraphML.
+- **Graph tools**: auto-layout along the links (L / Shift+L), and a graph panel (Shift+G) with the critical path, loops, hubs, unlinked blocks and the shortest path between two blocks.
 - Works offline, follows your light or dark theme, and runs on desktop and mobile. On a tablet or phone, **tablet mode** lets a finger or pen draw without opening Obsidian's sidebars or pull-down menu, and the pen's button erases.
 
 ![The 3D theme: soft colors, raised tiles and links, technology tags](docs/images/theme-executive.png)

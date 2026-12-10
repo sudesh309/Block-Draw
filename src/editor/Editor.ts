@@ -470,7 +470,7 @@ export class Editor {
 	/** The active trace, recomputed from the current elements (null when off). */
 	currentTrace(): DependencyTrace | null {
 		if (this.traceRootId && !isBlock(this.byId.get(this.traceRootId))) this.traceRootId = null;
-		return this.traceRootId ? traceDependencies(this.elements, this.traceRootId) : null;
+		return this.traceRootId ? traceDependencies(this.elements, this.traceRootId) : this.toolbar.graph.trace();
 	}
 
 	/* ============================================================ themes */
@@ -687,6 +687,7 @@ export class Editor {
 		this.toolbar.update();
 		this.props.update();
 		this.framesPanel.update();
+		this.toolbar.graph.update();
 		this.zoomControls.update();
 		this.presenter.update();
 		this.updateHint();
@@ -696,7 +697,8 @@ export class Editor {
 	private updateHint(): void {
 		let text = "";
 		const trace = this.currentTrace();
-		if (trace && !this.presenter.isActive()) {
+		if (trace?.label && !this.presenter.isActive()) text = trace.label;
+		else if (trace && !this.presenter.isActive()) {
 			const root = this.byId.get(trace.rootId);
 			const name = isBlock(root) && root.title.trim() ? `“${root.title.trim().split("\n")[0]}”` : "this block";
 			text = `${name}: ${trace.upstream.size} upstream (amber) · ${trace.downstream.size} downstream (green) — ${shortcut("cancel")} to clear`;

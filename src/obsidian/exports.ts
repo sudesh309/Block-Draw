@@ -1,6 +1,7 @@
 import { Notice, normalizePath, TFile, type App } from "obsidian";
 import { exportWorkbookToGoogleSheets } from "../export/gsheets/exporter";
 import { AppsScriptTransport, RestSheetsTransport, type SheetsTransport } from "../export/gsheets/transport";
+import { GRAPH_EXPORTS, type GraphFormat } from "../export/graph";
 import { exportJsonText } from "../export/json";
 import { buildWorkbook } from "../export/workbook/layout";
 import { writeXlsx } from "../export/workbook/xlsx";
@@ -64,6 +65,21 @@ export async function exportJsonFile(ctx: ExportContext, source: TFile, drawing:
 export async function copyJson(ctx: ExportContext, source: TFile, drawing: DrawingFile): Promise<void> {
 	await navigator.clipboard.writeText(exportJsonText(drawing, ctx.settings.jsonFormat));
 	new Notice("Drawing JSON copied to the clipboard.");
+}
+
+/** Writes the drawing as Mermaid, Graphviz DOT, PlantUML or GraphML next to it (or to the export folder). */
+export async function exportGraphFile(ctx: ExportContext, source: TFile, drawing: DrawingFile, format: GraphFormat): Promise<TFile> {
+	const def = GRAPH_EXPORTS[format];
+	const path = await exportPath(ctx, source, `${safeName(source.basename)}.${def.extension}`);
+	const file = await writeText(ctx.app, path, def.render(drawing));
+	new Notice(`Exported ${def.name} to ${file.path}`);
+	return file;
+}
+
+/** Copies a Mermaid block ready to paste into a note, where Obsidian draws it. */
+export async function copyMermaid(drawing: DrawingFile): Promise<void> {
+	await navigator.clipboard.writeText("```mermaid\n" + GRAPH_EXPORTS.mermaid.render(drawing) + "```\n");
+	new Notice("Mermaid diagram copied: paste it into a note.");
 }
 
 /* ----------------------------------------------------------- spreadsheets */

@@ -2,13 +2,18 @@ import { describe, expect, it } from "vitest";
 import { EXPORTERS, exporterRows } from "../src/obsidian/exporters";
 
 describe("the EXPORTERS table", () => {
-	it("keeps the command ids of 0.4.6, so hotkeys people bound still work", () => {
+	it("keeps the command ids people bound hotkeys to (0.4.6, graph exports since 0.10.0)", () => {
 		expect(exporterRows().map(([, ex]) => ex.command.id)).toEqual([
 			"export-google-sheets",
 			"export-google-sheets-new",
 			"export-xlsx",
 			"export-json",
 			"copy-json",
+			"export-mermaid",
+			"copy-mermaid",
+			"export-dot",
+			"export-plantuml",
+			"export-graphml",
 			"export-png",
 			"export-svg",
 		]);
@@ -16,8 +21,8 @@ describe("the EXPORTERS table", () => {
 
 	it("puts the same entries in the same order in each menu", () => {
 		const menu = (where: "view" | "file") => exporterRows().filter(([, ex]) => ex.menus.includes(where)).map(([, ex]) => ex.label);
-		expect(menu("view")).toEqual(["Export to Google Sheets", "Export Excel workbook (.xlsx)", "Export JSON", "Copy JSON to clipboard", "Export as PNG", "Export as SVG"]);
-		expect(menu("file")).toEqual(["Export to Google Sheets", "Export Excel workbook (.xlsx)", "Export JSON"]);
+		expect(menu("view")).toEqual(["Export to Google Sheets", "Export Excel workbook (.xlsx)", "Export JSON", "Copy JSON to clipboard", "Export Mermaid (.mmd)", "Copy as Mermaid for a note", "Export Graphviz DOT (.dot)", "Export PlantUML (.puml)", "Export GraphML (.graphml)", "Export as PNG", "Export as SVG"]);
+		expect(menu("file")).toEqual(["Export to Google Sheets", "Export Excel workbook (.xlsx)", "Export JSON", "Export Mermaid (.mmd)", "Export Graphviz DOT (.dot)", "Export PlantUML (.puml)", "Export GraphML (.graphml)"]);
 		expect(EXPORTERS.png.frameLabel("Checkout")).toBe("Export frame “Checkout” as PNG");
 	});
 

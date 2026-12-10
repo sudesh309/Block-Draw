@@ -391,6 +391,27 @@ test("exports JSON, Excel, SVG and PNG files", async () => {
 	assert.ok(svg.includes(">Detail<") && !svg.includes(">Start<"));
 });
 
+test("graph exports write Mermaid, DOT, PlantUML and GraphML, and L lays the drawing out", async () => {
+	await editorEval((ed) => ed.clearSelection());
+	for (const id of ["export-mermaid", "export-dot", "export-plantuml", "export-graphml"]) await command(`block-draw:${id}`);
+	const base = state.path.replace(/\.blockdraw$/, "");
+	const exists = (p) => page.evaluate((p) => window.app.vault.adapter.exists(p), p);
+	const files = ["mmd", "dot", "puml", "graphml"].map((ext) => `${base}.${ext}`);
+	await waitFor(async () => (await Promise.all(files.map(exists))).every(Boolean), "graph export files");
+	assert.match(await readFile(files[0]), /^flowchart LR\n {2}subgraph f1\["Overview"\]/);
+	assert.match(await readFile(files[1]), /^digraph BlockDraw \{[\s\S]*subgraph cluster_f1/);
+	assert.match(await readFile(files[2]), /^@startuml[\s\S]*package "Overview"[\s\S]*@enduml\n$/);
+	assert.match(await readFile(files[3]), /^<\?xml[\s\S]*<graphml[\s\S]*<\/graphml>\n$/);
+	const before = await editorEval((ed) => JSON.stringify(ed.getElements()));
+	await page.keyboard.press("l");
+	await page.keyboard.press("Shift+G");
+	assert.equal(await page.locator(".bd-graph-panel.is-open").count(), 1, "Shift+G opens the graph panel");
+	assert.match(await page.textContent(".bd-graph-stats"), /\d+ blocks · \d+ links?/);
+	await page.keyboard.press("Shift+G");
+	await page.keyboard.press(process.platform === "darwin" ? "Meta+z" : "Control+z");
+	assert.equal(await editorEval((ed) => JSON.stringify(ed.getElements())), before, "auto-layout undoes in one step");
+});
+
 test("theme, 3D and presentation commands work in Obsidian", async () => {
 	await editorEval((ed) => ed.clearSelection());
 	await command("block-draw:theme-futuristic");

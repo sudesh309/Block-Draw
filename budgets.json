@@ -3,7 +3,7 @@
 	"maxNewFileLines": 400,
 	"slack": 50,
 	"fileLines": {
-		"src/editor/Editor.ts": 724,
+		"src/editor/Editor.ts": 726,
 		"src/editor/pointer.ts": 756,
 		"src/editor/ui/PropsPanel.ts": 608,
 		"src/export/workbook/layout.ts": 783,
@@ -11,5 +11,5 @@
 		"src/render/elements.ts": 671
 	},
 	"runtimeDependencies": 1,
-	"bundleBytes": 270000
+	"bundleBytes": 295000
 }
