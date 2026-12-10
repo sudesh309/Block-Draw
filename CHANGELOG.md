@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.10.0
+
+Graph tools for system architects:
+
+- **Auto-layout.** Press **L** to arrange the blocks along their links from left to right, or **Shift+L** for top to bottom. With two or more blocks selected only those move; otherwise everything does. Each step of the flow becomes a column (or row), blocks on the same step line up, crossings are reduced, separate groups sit side by side, and unlinked blocks go in a row after them. Blocks stay in their frames, and a frame grows if they need more room. Bends you added to the moved links are removed. It is one undo step.
+- **Graph panel** (**Shift+G**, or the new graph button in the toolbar). It has the two layout buttons and an analysis of the diagram: block, link and group counts, entry and exit points, and density. It also lists:
+  - the **critical path** (the longest chain of links);
+  - every **loop** (blocks that depend on each other in a circle);
+  - **unlinked blocks**;
+  - the five most-connected **hubs**;
+  - with two blocks selected, the **shortest path** between them (following link direction where it can).
+
+  Click a row to highlight it on the canvas; Esc clears it.
+- **Graph exports**, in the export menu and the command palette:
+  - **Mermaid** (.mmd), plus **Copy as Mermaid for a note**, which Obsidian draws when you paste it;
+  - **Graphviz DOT** (.dot);
+  - **PlantUML** (.puml);
+  - **GraphML** (.graphml), which yEd, Gephi, Cytoscape and NetworkX open.
+
+  Frames become subgraphs, clusters, packages or nested graphs. Block shapes, tags and colors, and link labels, direction and dashes are kept.
+
 ## 0.9.1
 
 - **New block drawing is easy to find when you right-click a folder.** It used to sit near the bottom of the menu, after "Show in system explorer"; it now comes right after New note, New folder and New canvas. It creates the drawing inside that folder.
