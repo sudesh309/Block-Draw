@@ -6,6 +6,7 @@ import { exportJsonText } from "../export/json";
 import { buildWorkbook } from "../export/workbook/layout";
 import { writeXlsx } from "../export/workbook/xlsx";
 import { parseLink } from "../model/links";
+import { ontologyJson, ontologyTurtle } from "../model/ontology";
 import { isFrame, type DrawingFile } from "../model/types";
 import { LIGHT_THEME } from "../render/colors";
 import { sceneToSvg } from "../render/scene";
@@ -73,6 +74,15 @@ export async function exportGraphFile(ctx: ExportContext, source: TFile, drawing
 	const path = await exportPath(ctx, source, `${safeName(source.basename)}.${def.extension}`);
 	const file = await writeText(ctx.app, path, def.render(drawing));
 	new Notice(`Exported ${def.name} to ${file.path}`);
+	return file;
+}
+
+/** Writes the ontology (object and link types, objects and links) as JSON or RDF Turtle. */
+export async function exportOntologyFile(ctx: ExportContext, source: TFile, drawing: DrawingFile, format: "json" | "ttl"): Promise<TFile> {
+	const text = format === "json" ? JSON.stringify(ontologyJson(drawing.elements), null, 2) + "\n" : ontologyTurtle(drawing.elements);
+	const path = await exportPath(ctx, source, `${safeName(source.basename)}.ontology.${format}`);
+	const file = await writeText(ctx.app, path, text);
+	new Notice(`Exported the ontology to ${file.path}`);
 	return file;
 }
 

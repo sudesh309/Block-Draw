@@ -109,6 +109,7 @@ Press **?** in the editor for this list.
 | + or = | Zoom in |
 | − or _ | Zoom out |
 | Ctrl/Cmd+F | Find a block, frame or link by its text |
+| Shift+O | Ontology panel: object types, link types, data quality |
 | Shift+G | Graph panel: auto-layout, critical path, loops, hubs |
 | G | Grid on or off |
 

@@ -23,6 +23,7 @@ import { fontDefinitionById, PRESENTATION_FONTS, type FontFamilyId } from "../..
 import { activeElementOf, clearEl, el, svgEl } from "../dom";
 import type { Editor } from "../Editor";
 import { resetRoutes } from "../routeEdit";
+import { propertiesSection, typeSuggestions } from "./PropertiesSection";
 import { iconButton, section, sectionWithVisibility, segmented, swatches, textField } from "./controls";
 
 const FONT_SIZES: { value: number; label: string; text: string }[] = [
@@ -179,7 +180,7 @@ export class PropsPanel {
 		/* ---- block details */
 		if (isBlock(single)) {
 			const id = single.id;
-			const tagSec = section(this.body, "Tag (technology or role)");
+			const tagSec = section(this.body, "Type (tag: technology or role)");
 			this.syncers.push(
 				textField(tagSec, {
 					placeholder: "e.g. Service · Java, PostgreSQL, AWS Lambda",
@@ -190,6 +191,8 @@ export class PropsPanel {
 					...this.textHandlers(id, "tag"),
 				}),
 			);
+			typeSuggestions(ed, tagSec);
+			this.syncers.push(propertiesSection(ed, this.body, id));
 			this.buildLinkSection(id);
 			const desc = sectionWithVisibility(this.body, "Description", {
 				key: "description",

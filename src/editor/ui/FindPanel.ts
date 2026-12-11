@@ -5,7 +5,7 @@ import { iconButton } from "./controls";
 
 /** Everything on an element that can be searched, in one lowercase string. */
 function searchText(e: DrawElement): string {
-	const parts = isBlock(e) ? [e.title, e.tag, e.description, e.comment, ...(e.table ?? []).flat()] : isFrame(e) ? [e.title, e.description] : [e.label, e.comment];
+	const parts = isBlock(e) ? [e.title, e.tag, e.description, e.comment, ...(e.table ?? []).flat(), ...(e.properties ?? []).flat()] : isFrame(e) ? [e.title, e.description] : [e.label, e.comment];
 	return parts.join("\n").toLowerCase();
 }
 

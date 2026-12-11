@@ -39,6 +39,8 @@ export interface ExportBlock {
 	comment: string;
 	/** Rows of cell text, when the block holds a pasted table (the first row is the header). */
 	table?: string[][];
+	/** Ontology properties by name, when the block has some (its tag is the object type). */
+	properties?: Record<string, string>;
 	shape: string;
 	link: ExportLink | null;
 	/** Ids of connections leaving / entering this block. */
@@ -128,6 +130,7 @@ export function exportStructuredJson(file: DrawingFile): StructuredExport {
 			description: b.description,
 			comment: b.comment,
 			...(b.table ? { table: b.table } : {}),
+			...(b.properties ? { properties: Object.fromEntries(b.properties) } : {}),
 			shape: b.shape,
 			link,
 			outgoing: outgoing.get(b.id) ?? [],

@@ -89,3 +89,22 @@ export function tableFromText(text: string): string[][] | null {
 	const table = readTable(rows);
 	return table && table[0].length >= 2 ? table : null;
 }
+
+const MAX_PROPERTIES = 100;
+const MAX_PROPERTY_CHARS = 500;
+
+/** Ontology properties: [name, value] pairs with a non-empty name; the first of a repeated name wins. */
+export function readProperties(v: unknown): [string, string][] | null {
+	if (!Array.isArray(v)) return null;
+	const seen = new Set<string>();
+	const out: [string, string][] = [];
+	for (const pair of v) {
+		if (!Array.isArray(pair) || typeof pair[0] !== "string") continue;
+		const name = pair[0].trim().slice(0, MAX_PROPERTY_CHARS);
+		if (!name || seen.has(name)) continue;
+		seen.add(name);
+		out.push([name, typeof pair[1] === "string" ? pair[1].slice(0, MAX_PROPERTY_CHARS) : ""]);
+		if (out.length >= MAX_PROPERTIES) break;
+	}
+	return out.length ? out : null;
+}

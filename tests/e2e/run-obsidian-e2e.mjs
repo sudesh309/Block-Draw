@@ -412,6 +412,26 @@ test("graph exports write Mermaid, DOT, PlantUML and GraphML, and L lays the dra
 	assert.equal(await editorEval((ed) => JSON.stringify(ed.getElements())), before, "auto-layout undoes in one step");
 });
 
+test("block properties are saved, and the ontology exports as JSON and RDF Turtle", async () => {
+	const id = await editorEval((ed) => {
+		const b = ed.getElements().find((e) => e.type === "block");
+		ed.updateElement(b.id, { tag: "Service", properties: [["owner", "Payments"]] });
+		return b.id;
+	});
+	await waitFor(async () => (await readFile(state.path)).includes('"properties":[["owner","Payments"]]'), "properties saved to disk");
+	for (const c of ["export-ontology-json", "export-ontology-ttl"]) await command(`block-draw:${c}`);
+	const base = state.path.replace(/\.blockdraw$/, "");
+	const exists = (p) => page.evaluate((p) => window.app.vault.adapter.exists(p), p);
+	await waitFor(async () => (await exists(`${base}.ontology.json`)) && (await exists(`${base}.ontology.ttl`)), "ontology exports");
+	const json = JSON.parse(await readFile(`${base}.ontology.json`));
+	assert.equal(json.format, "block-draw/ontology");
+	assert.deepEqual(json.objects.find((o) => o.id === id).properties, { owner: "Payments" });
+	assert.match(await readFile(`${base}.ontology.ttl`), /bd:Service a owl:Class/);
+	await page.keyboard.press("Shift+O");
+	assert.match(await page.textContent(".bd-ontology-type-head"), /Service/);
+	await page.keyboard.press("Escape");
+});
+
 test("theme, 3D and presentation commands work in Obsidian", async () => {
 	await editorEval((ed) => ed.clearSelection());
 	await command("block-draw:theme-futuristic");

@@ -2013,6 +2013,63 @@ test("the graph panel shows the critical path, loops and unlinked blocks, and hi
 	assert.equal(await page.locator(".bd-graph-panel.is-open").count(), 0);
 });
 
+test("block properties: add, edit and remove them in the side panel, with names other objects of the type use offered", async () => {
+	const ids = await page.evaluate(() => {
+		const ed = window.bd.editor;
+		const a = ed.makeBlock({ x: 100, y: 100, width: 160, height: 80 }, { title: "Orders", tag: "Service" });
+		const b = ed.makeBlock({ x: 400, y: 100, width: 160, height: 80 }, { title: "Auth", tag: "Service" });
+		ed.insertBlocks([a, b]);
+		ed.setSelection([a.id]);
+		return { a: a.id, b: b.id };
+	});
+	await frame();
+	await page.click(".bd-property-add");
+	await page.fill(".bd-property-name", "owner");
+	await page.keyboard.press("Tab");
+	await page.keyboard.type("Payments");
+	await page.keyboard.press("Enter");
+	await frame();
+	const props = async (id) => (await els()).find((e) => e.id === id).properties;
+	assert.deepEqual(await props(ids.a), [["owner", "Payments"]]);
+	await page.evaluate((id) => window.bd.editor.setSelection([id]), ids.b);
+	await frame();
+	assert.equal(await page.textContent(".bd-property-suggest"), "+ owner", "the type's other property names are offered");
+	await page.click(".bd-property-suggest");
+	await frame();
+	assert.deepEqual(await props(ids.b), [["owner", ""]]);
+	await page.click(".bd-property-row .bd-btn");
+	await frame();
+	assert.equal(await props(ids.b), undefined, "removing the last property removes the field");
+});
+
+test("the ontology panel lists object and link types and data-quality issues, and selects what a row stands for", async () => {
+	const ids = await page.evaluate(() => {
+		const ed = window.bd.editor;
+		const mk = (x, title, tag, properties) => ed.makeBlock({ x, y: 100, width: 160, height: 80 }, { title, tag, ...(properties ? { properties } : {}) });
+		const a = mk(0, "Orders", "Service", [["owner", "Payments"]]);
+		const b = mk(300, "Auth", "Service");
+		const db = mk(600, "Orders DB", "Database");
+		ed.insertBlocks([a, b, db]);
+		ed.connect(a.id, db.id);
+		ed.connect(b.id, db.id);
+		ed.clearSelection();
+		return { a: a.id, b: b.id, db: db.id };
+	});
+	await page.keyboard.press("Shift+O");
+	assert.equal(await page.locator(".bd-ontology-panel.is-open").count(), 1);
+	assert.deepEqual(await page.locator(".bd-ontology-stat-value").allTextContents(), ["2", "1", "50%"]);
+	assert.deepEqual(await page.locator(".bd-ontology-type-head .bd-graph-label").allTextContents(), ["Service", "Database"]);
+	assert.match(await page.textContent(".bd-ontology-link"), /Service\s*links to →\s*Database\s*2 links/);
+	await page.locator(".bd-ontology-type-head", { hasText: "Service" }).click();
+	assert.deepEqual((await page.evaluate(() => [...window.bd.editor.selection])).sort(), [ids.a, ids.b].sort(), "a type row selects its objects");
+	await page.locator(".bd-graph-item.is-warning", { hasText: "lacks “owner”" }).click();
+	assert.deepEqual(await page.evaluate(() => [...window.bd.editor.selection]), [ids.b], "an issue row selects what to fix");
+	await page.fill(".bd-ontology-filter", "data");
+	assert.deepEqual(await page.locator(".bd-ontology-type-head .bd-graph-label").allTextContents(), ["Database"], "the filter narrows the lists");
+	await page.keyboard.press("Escape");
+	assert.equal(await page.locator(".bd-ontology-panel.is-open").count(), 0);
+});
+
 test("web fonts are opt-in: the font picker explains it, and nothing is requested", async () => {
 	const b = await addBlock(300, 250, "Fonts");
 	const c = await centerOf(b.id);

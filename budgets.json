@@ -5,11 +5,11 @@
 	"fileLines": {
 		"src/editor/Editor.ts": 726,
 		"src/editor/pointer.ts": 756,
-		"src/editor/ui/PropsPanel.ts": 608,
+		"src/editor/ui/PropsPanel.ts": 611,
 		"src/export/workbook/layout.ts": 783,
 		"src/export/workbook/xlsx.ts": 476,
 		"src/render/elements.ts": 671
 	},
 	"runtimeDependencies": 1,
-	"bundleBytes": 295000
+	"bundleBytes": 310000
 }

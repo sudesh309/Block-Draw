@@ -3,7 +3,7 @@ import type { Capability } from "../kernel/settings";
 import { parseDrawing, serializeDrawing } from "../model/file";
 import type { DrawingFile } from "../model/types";
 import type { BlockDrawView } from "./BlockDrawView";
-import { copyJson, copyMermaid, exportGoogleSheets, exportGraphFile, exportJsonFile, exportPngFile, exportSvgFile, exportXlsxFile, type ExportContext } from "./exports";
+import { copyJson, copyMermaid, exportGoogleSheets, exportGraphFile, exportOntologyFile, exportJsonFile, exportPngFile, exportSvgFile, exportXlsxFile, type ExportContext } from "./exports";
 
 export interface ExportJob {
 	file: TFile;
@@ -138,6 +138,25 @@ export const EXPORTERS = {
 		menus: ["view", "file"],
 		run: async (ctx, { file, drawing }) => {
 			await exportGraphFile(ctx, file, drawing, "graphml");
+		},
+	},
+	"ontology-json": {
+		label: "Export ontology (JSON)",
+		icon: "boxes",
+		command: { id: "export-ontology-json", name: "Export ontology: object types, link types, objects (JSON)" },
+		menus: ["view", "file"],
+		separator: true,
+		run: async (ctx, { file, drawing }) => {
+			await exportOntologyFile(ctx, file, drawing, "json");
+		},
+	},
+	"ontology-ttl": {
+		label: "Export ontology as RDF (Turtle)",
+		icon: "boxes",
+		command: { id: "export-ontology-ttl", name: "Export ontology as RDF/OWL (Turtle .ttl)" },
+		menus: ["view", "file"],
+		run: async (ctx, { file, drawing }) => {
+			await exportOntologyFile(ctx, file, drawing, "ttl");
 		},
 	},
 	png: {

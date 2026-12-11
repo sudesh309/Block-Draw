@@ -92,6 +92,11 @@ export interface BlockElement extends Bounds {
 	image?: string;
 	/** A table drawn in the block, as rows of cell text; the first row is the header. Written only when there is one. */
 	table?: string[][];
+	/**
+	 * Ontology properties of the object this block stands for, as ordered [name, value] pairs
+	 * (e.g. ["owner", "Payments team"]). The block's tag is its object type. Written only when there are some.
+	 */
+	properties?: [string, string][];
 	/** Drawn above the links instead of below them. Written only when true. */
 	inFront?: boolean;
 }

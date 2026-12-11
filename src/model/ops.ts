@@ -132,6 +132,12 @@ export function movingLinks(els: readonly DrawElement[], moveSet: Set<string>): 
 }
 
 /** The link with its waypoints replaced; the field is left out when there are none. */
+/** The block with new ontology properties (none removes the field), keeping the file's key order. */
+export function withProperties(b: BlockElement, properties: [string, string][]): BlockElement {
+	const { properties: _old, inFront, ...rest } = b;
+	return { ...rest, ...(properties.length ? { properties } : {}), ...(inFront ? { inFront } : {}) };
+}
+
 export function withWaypoints(el: ConnectorElement, waypoints: Point[]): ConnectorElement {
 	const { waypoints: _old, behind, ...rest } = el;
 	return { ...rest, ...(waypoints.length ? { waypoints } : {}), ...(behind ? { behind } : {}) };

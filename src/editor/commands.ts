@@ -22,6 +22,7 @@ export const COMMANDS: readonly EditorCommand[] = [
 	{ id: "zoom-in", group: "View", label: "Zoom in", keys: ["Plus", "="], run: (ed) => ed.zoomAt(1.2) },
 	{ id: "zoom-out", group: "View", label: "Zoom out", keys: ["Minus", "_"], run: (ed) => ed.zoomAt(1 / 1.2) },
 	{ id: "find", group: "View", label: "Find a block, frame or link by its text", keys: ["Mod+F"], run: (ed) => ed.toolbar.find.toggle(true) },
+	{ id: "ontology", group: "View", label: "Ontology panel: object types, link types, data quality", keys: ["Shift+O"], run: (ed) => ed.toolbar.ontology.toggle() },
 	{ id: "graph", group: "View", label: "Graph panel: auto-layout, critical path, loops, hubs", keys: ["Shift+G"], run: (ed) => ed.toolbar.graph.toggle() },
 	{ id: "toggle-grid", group: "View", label: "Grid on or off", keys: ["G"], run: (ed) => ed.setOptions({ showGrid: !ed.options.showGrid }) },
 

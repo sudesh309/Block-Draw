@@ -1,6 +1,6 @@
 import { newId } from "./ids";
 import { FONT_IDS } from "./fonts";
-import { readImage, readTable } from "./media";
+import { readImage, readProperties, readTable } from "./media";
 import {
 	BLOCK_SHAPES,
 	DEFAULT_BLOCK_STYLE,
@@ -49,6 +49,7 @@ function normalizeBlock(raw: Raw): BlockElement {
 	const s = isObj(raw.style) ? raw.style : {};
 	const image = readImage(raw.image);
 	const table = readTable(raw.table);
+	const properties = readProperties(raw.properties);
 	return {
 		id: str(raw.id) || newId(),
 		type: "block",
@@ -81,6 +82,7 @@ function normalizeBlock(raw: Raw): BlockElement {
 		// change its line order when it is saved again.
 		...(image ? { image } : {}),
 		...(table ? { table } : {}),
+		...(properties ? { properties } : {}),
 		...(raw.inFront === true ? { inFront: true } : {}),
 	};
 }

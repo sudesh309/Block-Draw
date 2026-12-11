@@ -14,6 +14,8 @@ describe("the EXPORTERS table", () => {
 			"export-dot",
 			"export-plantuml",
 			"export-graphml",
+			"export-ontology-json",
+			"export-ontology-ttl",
 			"export-png",
 			"export-svg",
 		]);
@@ -21,8 +23,8 @@ describe("the EXPORTERS table", () => {
 
 	it("puts the same entries in the same order in each menu", () => {
 		const menu = (where: "view" | "file") => exporterRows().filter(([, ex]) => ex.menus.includes(where)).map(([, ex]) => ex.label);
-		expect(menu("view")).toEqual(["Export to Google Sheets", "Export Excel workbook (.xlsx)", "Export JSON", "Copy JSON to clipboard", "Export Mermaid (.mmd)", "Copy as Mermaid for a note", "Export Graphviz DOT (.dot)", "Export PlantUML (.puml)", "Export GraphML (.graphml)", "Export as PNG", "Export as SVG"]);
-		expect(menu("file")).toEqual(["Export to Google Sheets", "Export Excel workbook (.xlsx)", "Export JSON", "Export Mermaid (.mmd)", "Export Graphviz DOT (.dot)", "Export PlantUML (.puml)", "Export GraphML (.graphml)"]);
+		expect(menu("view")).toEqual(["Export to Google Sheets", "Export Excel workbook (.xlsx)", "Export JSON", "Copy JSON to clipboard", "Export Mermaid (.mmd)", "Copy as Mermaid for a note", "Export Graphviz DOT (.dot)", "Export PlantUML (.puml)", "Export GraphML (.graphml)", "Export ontology (JSON)", "Export ontology as RDF (Turtle)", "Export as PNG", "Export as SVG"]);
+		expect(menu("file")).toEqual(["Export to Google Sheets", "Export Excel workbook (.xlsx)", "Export JSON", "Export Mermaid (.mmd)", "Export Graphviz DOT (.dot)", "Export PlantUML (.puml)", "Export GraphML (.graphml)", "Export ontology (JSON)", "Export ontology as RDF (Turtle)"]);
 		expect(EXPORTERS.png.frameLabel("Checkout")).toBe("Export frame “Checkout” as PNG");
 	});
 

@@ -87,6 +87,7 @@ const OPTIONAL_SAMPLES: Record<string, unknown> = {
 	"block.inFront": true,
 	"block.image": "data:image/png;base64,iVBORw0KGgo=",
 	"block.table": [["h1", "h2"], ["a", "b"]],
+	"block.properties": [["owner", "Payments"], ["sla", "99.9%"]],
 	"connector.behind": true,
 	"connector.waypoints": [{ x: 10, y: -20.5 }],
 };

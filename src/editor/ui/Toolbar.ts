@@ -6,6 +6,7 @@ import type { Tool } from "../types";
 import { iconButton } from "./controls";
 import { FindPanel } from "./FindPanel";
 import { GraphPanel } from "./GraphPanel";
+import { OntologyPanel } from "./OntologyPanel";
 
 interface ToolSpec {
 	tool: Tool;
@@ -46,6 +47,8 @@ export class Toolbar {
 	readonly find: FindPanel;
 	private findBtn: HTMLButtonElement;
 	readonly graph: GraphPanel;
+	readonly ontology: OntologyPanel;
+	private ontologyBtn: HTMLButtonElement;
 	private graphBtn: HTMLButtonElement;
 
 	constructor(private readonly ed: Editor) {
@@ -67,6 +70,8 @@ export class Toolbar {
 		this.findBtn = iconButton(view, "search", `Find — ${shortcut("find")}`, () => this.find.toggle());
 		this.framesBtn = iconButton(view, "frames", "Frames", () => ed.framesPanel.toggle());
 		this.graph = new GraphPanel(ed);
+		this.ontology = new OntologyPanel(ed);
+		this.ontologyBtn = iconButton(view, "ontology", `Ontology: object types, link types, data quality — ${shortcut("ontology")}`, () => this.ontology.toggle());
 		this.graphBtn = iconButton(view, "graph", `Graph: auto-layout and analysis — ${shortcut("graph")}`, () => this.graph.toggle());
 		this.propsBtn = iconButton(view, "sliders", "Properties panel", () => {
 			this.propsOff = !this.propsOff;
@@ -101,6 +106,8 @@ export class Toolbar {
 		this.framesBtn.classList.toggle("is-active", ed.framesPanel.isOpen());
 		this.findBtn.classList.toggle("is-active", this.find.isOpen());
 		this.graphBtn.classList.toggle("is-active", this.graph.isOpen());
+		this.ontologyBtn.classList.toggle("is-active", this.ontology.isOpen());
+		this.ontology.update();
 		this.propsBtn.hidden = !ed.options.tablet || ed.options.readOnly;
 		this.propsBtn.classList.toggle("is-active", !this.propsOff);
 	}

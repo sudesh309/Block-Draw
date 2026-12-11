@@ -16,6 +16,7 @@ const ICONS: Record<string, string> = {
 	redo: "M15 14l5-5-5-5 M20 9H9a5 5 0 0 0 0 10h3",
 	export: "M12 3v12 M7 10l5 5 5-5 M5 21h14",
 	frames: "M4 6h16 M4 12h16 M4 18h10",
+	ontology: "M12 3l8 4.5v9L12 21l-8-4.5v-9z M12 12l8-4.5 M12 12v9 M12 12L4 7.5",
 	graph: "M6 5a2 2 0 1 0 0 .01 M6 19a2 2 0 1 0 0 .01 M18 12a2 2 0 1 0 0 .01 M8 6l8 5 M8 18l8-5",
 	"zoom-in": "M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14z M21 21l-5-5 M11 8v6 M8 11h6",
 	"zoom-out": "M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14z M21 21l-5-5 M8 11h6",
