@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.11.0
+
+Ontology, after the object-and-link model of tools like Palantir's Ontology:
+
+- **Every block is an object, and its Type is its object type.** The Tag field is now called Type. While you type it, it offers the types already in the drawing.
+- **Properties.** Give a block named properties (owner, SLA, repository, cost, anything) in the new Properties section of the side panel. When other objects of the same type have properties this one lacks, their names are offered as one-click buttons, so every object of a type shares one schema. Find (Ctrl/Cmd+F) searches property values too.
+- **Ontology panel** (**Shift+O**, or the cube button in the toolbar). It is read from the drawing itself, so it is always up to date:
+  - **object types** with their object counts, colors and properties: each property's inferred kind (text, number, yes/no, link or date) and how many objects fill it;
+  - **link types** (source type, link label, target type) with their counts;
+  - **data-quality issues**: blocks without a type, objects missing a property their type uses, and links without a label.
+
+  Click a row to select those objects or links and bring them into view. The filter box narrows every list.
+- **Ontology exports:** **Export ontology (JSON)** writes the object types, link types, objects and links. **Export ontology as RDF (Turtle)** writes OWL classes, data and object properties, and the individuals, for Protégé, graph databases and other semantic tools. The structured JSON export now includes block properties.
+- Properties are saved in the drawing as a new optional `properties` field (see [docs/FORMAT.md](docs/FORMAT.md)). Older versions of Block Draw open these drawings, but saving one there drops its properties.
+
 ## 0.10.0
 
 Graph tools for system architects:
