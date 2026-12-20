@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.12.0
+
+Export frames straight into an editable Google Slides presentation:
+
+- **Export to Google Slides** (command, file menu and view menu). Each frame becomes one slide, titled after the frame; blocks outside every frame go on an extra "Other blocks" slide. A drawing without frames becomes one slide.
+- **Everything stays editable.** Blocks become real Slides shapes (rounded rectangle, rectangle, ellipse, diamond, parallelogram, hexagon, cylinder) with their colors, outlines, type, title and description as text. Tables become real Slides tables. Links become connector lines glued to their blocks, with their arrowheads, dash style and labels, so moving a shape in Slides keeps it connected. Web links on blocks stay clickable; comments and properties go into each shape's alt text; a frame's description goes into its speaker notes.
+- **Export one frame**: right-click a frame and choose **Export frame “…” to Google Slides**. It always makes a new presentation.
+- **Re-export** updates the same presentation: it replaces only the slides it made before and keeps slides you added yourself (turn this off with **Update the same spreadsheet**; **Export to a new Google Slides presentation** always makes a new one). **Open the exported Google Slides** appears in the view menu after an export.
+- Pictures are not copied to Slides; their shape is kept with a note in the alt text.
+- **Setup:** it uses the same Google connection as Sheets export. If you use the Apps Script bridge, update `Code.gs` from this release, add the **Google Slides API** service in the Apps Script editor, and deploy a new version; **Test connection** warns when the bridge is too old. If you sign in with Google, enable the **Google Slides API** in your Google Cloud project.
+- The presentation is recorded in the drawing as `exports.googleSlides` (see [docs/FORMAT.md](docs/FORMAT.md)).
+
 ## 0.11.0
 
 Ontology, after the object-and-link model of tools like Palantir's Ontology:
