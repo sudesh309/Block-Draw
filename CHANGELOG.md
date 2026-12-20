@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.12.1
+
+Maintenance: updated development tools (eslint 10.12, typescript-eslint 8.71.2, the Obsidian API types 1.14.4, Playwright 1.64.1, @types/node 22.20.5) and the CI setup-node action (7.2.0). No change to how the plugin works.
+
 ## 0.12.0
 
 Export frames straight into an editable Google Slides presentation:
