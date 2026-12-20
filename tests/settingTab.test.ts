@@ -99,7 +99,7 @@ describe("the settings tab", () => {
 		const tab = settingTab(settings);
 		tab.display();
 		const rows = (tab.containerEl as unknown as FakeContainer).settings;
-		expect(rows.filter((r) => r.heading).map((r) => r.name)).toEqual(["Drawings", "Touch and pen", "Export", "Google Sheets"]);
+		expect(rows.filter((r) => r.heading).map((r) => r.name)).toEqual(["Drawings", "Touch and pen", "Export", "Google Sheets and Slides"]);
 		const otherMethod = method === "oauth" ? "sheets.appsScript" : "sheets.oauth";
 		for (const def of SETTINGS) {
 			const row = rows.find((r) => r.name === def.name);

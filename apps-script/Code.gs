@@ -1,14 +1,16 @@
 /**
- * Block Draw → Google Sheets bridge (Google Apps Script web app).
+ * Block Draw → Google Sheets and Google Slides bridge (Google Apps Script web app).
  *
- * The Obsidian plugin sends Google Sheets API requests here; this script runs them in your
- * Google account through the "Google Sheets API" advanced service. Nothing is stored here.
+ * The Obsidian plugin sends Google Sheets and Google Slides API requests here; this script runs
+ * them in your Google account through the "Google Sheets API" and "Google Slides API" advanced
+ * services. Nothing is stored here.
  *
  * Setup (once):
  *  1. Go to https://script.google.com → New project, and paste this file over Code.gs.
  *  2. Change SECRET below to a long random string. Paste the same value into
  *     Obsidian → Settings → Block Draw → "Apps Script secret".
- *  3. In the editor sidebar: Services (+) → "Google Sheets API" → Add.
+ *  3. In the editor sidebar: Services (+) → "Google Sheets API" → Add, and again for
+ *     "Google Slides API" (needed for Google Slides export).
  *  4. Deploy → New deployment → type "Web app".
  *       Execute as: Me
  *       Who has access: Anyone
@@ -21,7 +23,7 @@
 
 var SECRET = 'change-me-to-a-long-random-string';
 
-var BRIDGE_VERSION = 1;
+var BRIDGE_VERSION = 2;
 
 function doPost(e) {
   try {
@@ -33,13 +35,15 @@ function doPost(e) {
     if (req.secret !== SECRET) {
       return reply_({ ok: false, error: 'The Apps Script secret does not match the one in Block Draw settings.' });
     }
+    var action = String(req.action || '');
+    if (action.indexOf('slides.') === 0) return reply_(slides_(action, req));
     if (typeof Sheets === 'undefined') {
       return reply_({
         ok: false,
         error: 'Add the "Google Sheets API" advanced service to the Apps Script project (Services → +), then deploy a new version.'
       });
     }
-    switch (req.action) {
+    switch (action) {
       case 'ping':
         return reply_({ ok: true, result: { version: BRIDGE_VERSION, user: Session.getEffectiveUser().getEmail() } });
       case 'create':
@@ -54,11 +58,33 @@ function doPost(e) {
         Sheets.Spreadsheets.batchUpdate({ requests: req.requests }, String(req.spreadsheetId));
         return reply_({ ok: true, result: {} });
       default:
-        return reply_({ ok: false, error: 'Unknown action: ' + req.action });
+        return reply_({ ok: false, error: 'Unknown action: ' + action });
     }
   } catch (err) {
     var message = err instanceof Error ? err.message : String(err);
     return reply_({ ok: false, error: message, notFound: /not found/i.test(message) });
+  }
+}
+
+/** Google Slides calls: create, get and batchUpdate a presentation. */
+function slides_(action, req) {
+  if (typeof Slides === 'undefined') {
+    return {
+      ok: false,
+      error: 'Add the "Google Slides API" advanced service to the Apps Script project (Services → +), then deploy a new version.'
+    };
+  }
+  switch (action) {
+    case 'slides.create':
+      return { ok: true, result: Slides.Presentations.create({ title: String(req.title || 'Block Draw export') }) };
+    case 'slides.get':
+      return { ok: true, result: Slides.Presentations.get(String(req.presentationId), { fields: String(req.fields || '') }) };
+    case 'slides.batchUpdate':
+      if (!req.requests || !req.requests.length) return { ok: true, result: {} };
+      Slides.Presentations.batchUpdate({ requests: req.requests }, String(req.presentationId));
+      return { ok: true, result: {} };
+    default:
+      return { ok: false, error: 'Unknown action: ' + action };
   }
 }
 

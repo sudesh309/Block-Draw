@@ -32,6 +32,7 @@ The file format is Block Draw's public interface (see [ADR 0001](adr/0001-the-fi
 | `version` | number | `1` | 0.1.0 | Always written as 1. |
 | `elements` | array | `[]` | 0.1.0 | Frames, blocks and connectors, in drawing order (later elements are drawn on top). |
 | `exports.googleSheet` | object | absent | 0.1.0 | Where the drawing was last exported to Google Sheets: `spreadsheetId`, `url`, `exportedAt` (ISO time) and `sheetIds` (the tabs that export created). Exporting again updates that spreadsheet. |
+| `exports.googleSlides` | object | absent | 0.12.0 | Where the drawing was last exported to Google Slides: `presentationId`, `url`, `exportedAt` (ISO time) and `slideIds` (the slides that export created). Exporting the whole drawing again updates that presentation. |
 
 ## Elements
 

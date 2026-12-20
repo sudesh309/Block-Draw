@@ -232,6 +232,7 @@ The bar at the bottom shows the slide number and the time since you started. Not
 | Export | Where it goes |
 | --- | --- |
 | Google Sheets | A spreadsheet in your Google Drive (see setup below) |
+| Google Slides | A presentation in your Google Drive, one editable slide per frame (same setup as Google Sheets) |
 | Excel workbook (.xlsx) | Next to the drawing (or the export folder from settings) |
 | JSON | `<drawing>.json`, or **Copy JSON to clipboard** |
 | SVG / PNG | The whole drawing, or only the selected frame |
@@ -255,7 +256,25 @@ A block whose description is hidden is drawn without it on the grid, but its des
 
 Exporting a drawing to Google Sheets again **updates the same spreadsheet**: the tabs it created are replaced, tabs you added yourself are kept. Use **Export to a new Google Sheet** to start over. Cell size, the extra tabs and this behavior can be changed in settings.
 
+### What the Google Slides presentation looks like
+
+**Export to Google Slides** makes one slide per frame, in frame order, plus an "Other blocks" slide for blocks outside every frame; a drawing without frames becomes one slide. With a frame selected, only that frame is exported, to a new presentation of its own.
+
+Everything on a slide is a native Google Slides object you can edit:
+
+- **Blocks** become shapes of the same kind (rounded rectangle, rectangle, ellipse, diamond, parallelogram, hexagon, cylinder; a text block is a rectangle without fill or outline) with the block's fill, outline, dash style, text color, font, size and alignment. The text is the tag (in small capitals), the title (bold) and the description when it is shown. A web link becomes the shape's link; the comment and the ontology properties go into the shape's alt text.
+- **Table blocks** become Slides tables with a bold header row. Tables larger than 20 rows or columns are written as text in a shape instead.
+- **Links** become connector lines **attached to their shapes**, with the link's color, width, dash style, arrowheads and routing (straight, elbow or curved): move a shape in Slides and its links follow. A link's label is a small text box next to it. A link that touches a table is a plain line, because Slides tables cannot hold connectors.
+- The **frame title** is the slide title and the **frame description** becomes the slide's **speaker notes**.
+- The frame is scaled to fit the slide (never enlarged beyond its real size) and centered.
+
+Pictures are not copied: Google Slides can only add pictures from a public web address, and Block Draw never uploads your pictures anywhere. A picture block becomes a shape with its title.
+
+Exporting the whole drawing again **updates the same presentation**: the slides it created are replaced, slides you added yourself are kept. Use **Export to a new Google Slides presentation** to start over. Edits you made on the exported slides are replaced by the next export, so make lasting changes in the drawing. The *Update the existing spreadsheet* and *Open after export* settings apply to Slides too.
+
 ### Setting up Google Sheets export
+
+Google Slides export uses the same connection: set it up once here.
 
 Choose a connection method in **Settings → Block Draw → Google Sheets**.
 
@@ -265,7 +284,7 @@ A tiny script in your own Google account receives the sheet data from Obsidian a
 
 1. In the plugin settings, click **Generate** next to *Apps Script secret*, then **Copy code**. The code is also in [`apps-script/Code.gs`](../apps-script/Code.gs).
 2. Open [script.google.com](https://script.google.com), create a project and replace the contents of `Code.gs` with the copied code. If you copied the file from this repository instead, set `SECRET` at the top to the secret from the settings.
-3. In the editor sidebar, click **Services (+)**, choose **Google Sheets API** and click **Add**.
+3. In the editor sidebar, click **Services (+)**, choose **Google Sheets API** and click **Add**. For Google Slides export, do the same for **Google Slides API**.
 4. Click **Deploy → New deployment**, select the type **Web app**, set *Execute as* to **Me** and *Who has access* to **Anyone**, then **Deploy** and authorize the script.
 5. Copy the web app URL (it ends in `/exec`) into *Web app address* and click **Test**.
 
@@ -280,12 +299,14 @@ If the export or the **Test** button fails, the message says what to fix:
 | Google Apps Script returned an error page | Deploy the latest code as a new version, and check that the address ends in `/exec`. |
 | The Apps Script web app returned an empty response | Open the address once in a browser while signed in to the account that deployed it, finish any sign-in or permission prompt, then deploy a new version. |
 | The Apps Script secret does not match | The secret in the settings differs from `SECRET` in the script. |
+| Your Apps Script bridge is older than Google Slides export | The script was set up before 0.12.0. Copy the code again, paste it over `Code.gs`, add the **Google Slides API** service and deploy a new version. |
+| Add the "Google Slides API" advanced service | Add it under **Services (+)** and deploy a new version. |
 
 #### Google account (desktop only)
 
-Calls the Google Sheets API directly after you sign in. It asks only for the `drive.file` permission: access to the spreadsheets Block Draw creates, nothing else in your Drive.
+Calls the Google Sheets API directly after you sign in. It asks only for the `drive.file` permission: access to the spreadsheets and presentations Block Draw creates, nothing else in your Drive.
 
-1. In the [Google Cloud console](https://console.cloud.google.com/), create a project and enable the **Google Sheets API**.
+1. In the [Google Cloud console](https://console.cloud.google.com/), create a project and enable the **Google Sheets API** (and the **Google Slides API** for Slides export).
 2. Configure the OAuth consent screen (user type *External*) and add yourself as a test user. Publishing the app avoids having to sign in again every 7 days.
 3. Create an **OAuth client ID** of type **Desktop app** and paste its client ID and client secret into the settings.
 4. Click **Sign in with Google** and approve access in your browser.
@@ -380,8 +401,9 @@ This is enforced in the code, not only promised ([ADR 0005](adr/0005-one-door-to
 | `fonts.googleapis.com` | while **Load web fonts from Google Fonts** is on |
 | `fonts.gstatic.com` | while **Load web fonts from Google Fonts** is on |
 | `sheets.googleapis.com` | when you use **Export to Google Sheets**, or when you use **Export to a new Google Sheet** |
-| `oauth2.googleapis.com` | when you use **Export to Google Sheets**, or when you use **Export to a new Google Sheet** |
-| `script.google.com` | when you use **Export to Google Sheets**, or when you use **Export to a new Google Sheet** |
+| `oauth2.googleapis.com` | when you use **Export to Google Sheets**, or when you use **Export to a new Google Sheet**, or when you use **Export to Google Slides (selected frame or every frame)**, or when you use **Export to a new Google Slides presentation** |
+| `script.google.com` | when you use **Export to Google Sheets**, or when you use **Export to a new Google Sheet**, or when you use **Export to Google Slides (selected frame or every frame)**, or when you use **Export to a new Google Slides presentation** |
+| `slides.googleapis.com` | when you use **Export to Google Slides (selected frame or every frame)**, or when you use **Export to a new Google Slides presentation** |
 <!-- network:end -->
 
 Links in drawings: a block's link opens only if it is a web or mail link (`http`, `https`, `mailto`). An `obsidian://` link opens after a confirmation that shows it, and any other kind (such as `file://`) is refused with a notice, because a drawing may come from someone else. Secrets (the Apps Script secret, the OAuth client secret and the Google sign-in) are kept in each device's secret storage, never in the synced settings file ([ADR 0004](adr/0004-secrets-stay-on-the-device.md)).

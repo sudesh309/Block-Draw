@@ -246,6 +246,11 @@ export class BlockDrawView extends TextFileView {
 		if (info?.url) {
 			items.splice(1, 0, { title: "Open the exported Google Sheet", icon: "follow-link", onClick: () => void openExternal(this.app, info.url) });
 		}
+		const deck = this.meta.exports?.googleSlides;
+		if (deck?.url) {
+			const at = items.findIndex((i) => i.title === "Export to Google Slides" || i.title.endsWith("to Google Slides"));
+			items.splice(at + 1, 0, { title: "Open the exported Google Slides", icon: "follow-link", onClick: () => void openExternal(this.app, deck.url) });
+		}
 		return items;
 	}
 

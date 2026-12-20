@@ -224,7 +224,7 @@ describe("Apps Script bridge (Code.gs in a sandbox)", () => {
 		const svc = new FakeSheetsService();
 		const { http } = bridge(svc);
 		const transport = new AppsScriptTransport("https://script.google.com/macros/s/x/exec", "s3cret", http);
-		expect(await transport.ping()).toEqual({ version: 1, user: "me@example.com" });
+		expect(await transport.ping()).toEqual({ version: 2, user: "me@example.com" });
 		const res = await exportWorkbookToGoogleSheets(workbook(), transport);
 		expect(titlesOf(svc, res.spreadsheetId)).toHaveLength(6);
 		const again = await exportWorkbookToGoogleSheets(workbook(), transport, {

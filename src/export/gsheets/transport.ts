@@ -125,7 +125,8 @@ export class AppsScriptTransport implements SheetsTransport {
 		private readonly http: HttpClient,
 	) {}
 
-	private async call<T>(action: string, payload: Record<string, unknown>): Promise<T> {
+	/** Sends one action to the bridge (also used by the Google Slides transport). */
+	async call<T>(action: string, payload: Record<string, unknown>): Promise<T> {
 		if (/\/dev\/?$/i.test(this.url.trim())) {
 			throw new SheetsError(
 				'The web app address ends in "/dev" — that is the editor\'s test link, which only works while ' +

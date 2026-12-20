@@ -133,7 +133,7 @@ export class BlockDrawSettingTab extends PluginSettingTab {
 			{ heading: "Drawings", rows: this.drawingRows() },
 			{ heading: "Touch and pen", rows: this.touchRows() },
 			{ heading: "Export", rows: this.exportRows() },
-			{ heading: "Google Sheets", rows: this.sheetsRows() },
+			{ heading: "Google Sheets and Slides", rows: this.sheetsRows() },
 		];
 	}
 
@@ -308,7 +308,8 @@ export class BlockDrawSettingTab extends PluginSettingTab {
 							try {
 								await confirmAppsScriptUrl(this.app, s.sheets.appsScriptUrl);
 								const res = await new AppsScriptTransport(s.sheets.appsScriptUrl, s.sheets.appsScriptSecret, obsidianHttp).ping();
-								new Notice(`Connected to the Block Draw bridge${res.user ? ` as ${res.user}` : ""}.`);
+								const outdated = (res.version ?? 1) < 2 ? " It is older than Google Slides export: copy the code again, add the Google Slides API service and deploy a new version to export slides." : "";
+								new Notice(`Connected to the Block Draw bridge${res.user ? ` as ${res.user}` : ""}.${outdated}`, outdated ? 12000 : undefined);
 							} catch (e) {
 								new Notice(`Connection failed: ${(e as Error).message}`, 10000);
 							}

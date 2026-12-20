@@ -6,6 +6,8 @@ describe("the EXPORTERS table", () => {
 		expect(exporterRows().map(([, ex]) => ex.command.id)).toEqual([
 			"export-google-sheets",
 			"export-google-sheets-new",
+			"export-google-slides",
+			"export-google-slides-new",
 			"export-xlsx",
 			"export-json",
 			"copy-json",
@@ -23,9 +25,10 @@ describe("the EXPORTERS table", () => {
 
 	it("puts the same entries in the same order in each menu", () => {
 		const menu = (where: "view" | "file") => exporterRows().filter(([, ex]) => ex.menus.includes(where)).map(([, ex]) => ex.label);
-		expect(menu("view")).toEqual(["Export to Google Sheets", "Export Excel workbook (.xlsx)", "Export JSON", "Copy JSON to clipboard", "Export Mermaid (.mmd)", "Copy as Mermaid for a note", "Export Graphviz DOT (.dot)", "Export PlantUML (.puml)", "Export GraphML (.graphml)", "Export ontology (JSON)", "Export ontology as RDF (Turtle)", "Export as PNG", "Export as SVG"]);
-		expect(menu("file")).toEqual(["Export to Google Sheets", "Export Excel workbook (.xlsx)", "Export JSON", "Export Mermaid (.mmd)", "Export Graphviz DOT (.dot)", "Export PlantUML (.puml)", "Export GraphML (.graphml)", "Export ontology (JSON)", "Export ontology as RDF (Turtle)"]);
+		expect(menu("view")).toEqual(["Export to Google Sheets", "Export to Google Slides", "Export Excel workbook (.xlsx)", "Export JSON", "Copy JSON to clipboard", "Export Mermaid (.mmd)", "Copy as Mermaid for a note", "Export Graphviz DOT (.dot)", "Export PlantUML (.puml)", "Export GraphML (.graphml)", "Export ontology (JSON)", "Export ontology as RDF (Turtle)", "Export as PNG", "Export as SVG"]);
+		expect(menu("file")).toEqual(["Export to Google Sheets", "Export to Google Slides", "Export Excel workbook (.xlsx)", "Export JSON", "Export Mermaid (.mmd)", "Export Graphviz DOT (.dot)", "Export PlantUML (.puml)", "Export GraphML (.graphml)", "Export ontology (JSON)", "Export ontology as RDF (Turtle)"]);
 		expect(EXPORTERS.png.frameLabel("Checkout")).toBe("Export frame “Checkout” as PNG");
+		expect(EXPORTERS.gslides.frameLabel("Checkout")).toBe("Export frame “Checkout” to Google Slides");
 	});
 
 	it("declares the hosts each export connects to", () => {
@@ -34,5 +37,6 @@ describe("the EXPORTERS table", () => {
 		}
 		expect(EXPORTERS.gsheet.needs).toContain("net:sheets.googleapis.com");
 		expect("needs" in EXPORTERS.xlsx).toBe(false);
+		expect(EXPORTERS.gslides.needs).toEqual(["net:slides.googleapis.com", "net:oauth2.googleapis.com", "net:script.google.com"]);
 	});
 });

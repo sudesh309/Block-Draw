@@ -141,7 +141,7 @@ export const SETTINGS: readonly (SettingDef & { key: SettingKey })[] = [
 		key: "sheets.method",
 		type: "choice",
 		name: "Connection method",
-		desc: "The Apps Script bridge needs no Google Cloud project and also works on mobile. Signing in with a Google account calls the Google Sheets API directly (desktop only).",
+		desc: "The Apps Script bridge needs no Google Cloud project and also works on mobile. Signing in with a Google account calls the Google Sheets and Slides APIs directly (desktop only). The same connection is used for Google Slides export.",
 		default: "apps-script",
 		options: [
 			{ value: "apps-script", label: "Apps Script web app" },

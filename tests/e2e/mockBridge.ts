@@ -10,16 +10,22 @@ import https from "node:https";
 import { join } from "node:path";
 import vm from "node:vm";
 import { FakeSheetsService } from "../fakes/fakeSheets";
+import { FakeSlides } from "../fakes/fakeSlides";
 
 export interface MockBridge {
 	url: string;
 	svc: FakeSheetsService;
+	slides: FakeSlides;
+	/** How many presentations were created. */
+	readonly presentations: number;
 	log: string[];
 	close(): Promise<void>;
 }
 
 export function startMockBridge(root: string, secret: string, tls?: { key: string; cert: string }): Promise<MockBridge> {
 	const svc = new FakeSheetsService();
+	const slides = new FakeSlides();
+	let presentations = 0;
 	const log: string[] = [];
 	const code = readFileSync(join(root, "apps-script", "Code.gs"), "utf8").replace(
 		"'change-me-to-a-long-random-string'",
@@ -31,6 +37,25 @@ export function startMockBridge(root: string, secret: string, tls?: { key: strin
 			createTextOutput: (text: string) => ({ text, setMimeType() { return this; } }),
 		},
 		Session: { getEffectiveUser: () => ({ getEmail: () => "e2e@example.com" }) },
+		// Slides calls in Apps Script return the raw API JSON; the fake answers with the parsed
+		// form, so rebuild the fields the transport reads (presentationId, pageSize, slides).
+		Slides: {
+			Presentations: {
+				create: () => {
+					presentations++;
+					slides.createNow();
+					return slidesJson(slides);
+				},
+				get: (id: string) => {
+					slides.getNow(id);
+					return slidesJson(slides);
+				},
+				batchUpdate: (body: { requests: Record<string, unknown>[] }, id: string) => {
+					slides.batchUpdateNow(id, body.requests);
+					return {};
+				},
+			},
+		},
 		Sheets: {
 			Spreadsheets: {
 				create: (body: { properties?: { title?: string } }) => svc.toJson(svc.create(body)),
@@ -84,9 +109,22 @@ export function startMockBridge(root: string, secret: string, tls?: { key: strin
 			resolve({
 				url: `${tls ? "https" : "http"}://127.0.0.1:${port}/macros/s/e2e-deployment/exec`,
 				svc,
+				slides,
+				get presentations() {
+					return presentations;
+				},
 				log,
 				close: () => new Promise((r) => server.close(() => r())),
 			});
 		});
 	});
+}
+
+function slidesJson(fake: FakeSlides): unknown {
+	const info = fake.getNow(fake.presentationId);
+	return {
+		presentationId: info.presentationId,
+		pageSize: { width: { magnitude: info.pageWidth, unit: "EMU" }, height: { magnitude: info.pageHeight, unit: "EMU" } },
+		slides: info.slides.map((s) => ({ objectId: s.objectId, slideProperties: { notesPage: { notesProperties: { speakerNotesObjectId: s.notesId } } } })),
+	};
 }

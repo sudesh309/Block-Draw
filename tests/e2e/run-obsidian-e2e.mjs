@@ -521,6 +521,35 @@ test("Google Sheets export goes through the Apps Script bridge and updates in pl
 	await shot("e2e-05-after-gsheet");
 });
 
+test("Google Slides export makes an editable deck and re-export keeps added slides", async () => {
+	// The bridge address was confirmed during the Sheets export, so nothing asks here.
+	await command("block-draw:export-google-slides");
+	const first = await waitFor(async () => JSON.parse(await readFile(state.path)).exports?.googleSlides, "slides export info saved in the drawing", 20000);
+	assert.equal(bridge.presentations, 1);
+	assert.ok(bridge.log.includes("POST slides.create"), "went through the bridge's Slides route");
+	assert.match(first.url, /^https:\/\/docs\.google\.com\/presentation\/d\//);
+	const ours = first.slideIds;
+	assert.ok(ours.length >= 1, "at least one slide");
+	assert.deepEqual(bridge.slides.order, ours, "the starter slide was replaced by the drawing's slides");
+	for (const id of ours) assert.ok(bridge.slides.on(id).some((o) => o.kind === "shape"), `slide ${id} has editable shapes`);
+	// A slide the user adds themselves survives a re-export.
+	const mine = bridge.slides.addSlide("user_slide_1");
+	await command("block-draw:export-google-slides");
+	const second = await waitFor(
+		async () => {
+			const info = JSON.parse(await readFile(state.path)).exports?.googleSlides;
+			return info && info.exportedAt !== first.exportedAt ? info : null;
+		},
+		"second slides export",
+		20000,
+	);
+	assert.equal(bridge.presentations, 1, "re-export updated the same presentation");
+	assert.equal(second.presentationId, first.presentationId);
+	assert.ok(bridge.slides.order.includes(mine), "the user's slide is kept");
+	for (const id of ours) assert.ok(!bridge.slides.order.includes(id), "old exported slides are replaced");
+	assert.equal(bridge.slides.order.length, ours.length + 1);
+});
+
 test("settings tab renders and tests the bridge connection", async () => {
 	await page.evaluate(() => {
 		window.app.setting.open();
@@ -534,7 +563,7 @@ test("settings tab renders and tests the bridge connection", async () => {
 			for (const p of page.context().pages()) if ((await headingsOf(p)).length) return p;
 			return null;
 		}, "settings window");
-		assert.deepEqual(await headingsOf(settingsPage), ["Drawings", "Touch and pen", "Export", "Google Sheets"]);
+		assert.deepEqual(await headingsOf(settingsPage), ["Drawings", "Touch and pen", "Export", "Google Sheets and Slides"]);
 		const tabletRow = await settingsPage.evaluate(() => {
 			const row = [...document.querySelectorAll(".setting-item")].find((r) => r.querySelector(".setting-item-name")?.textContent === "Tablet mode");
 			return row ? { value: row.querySelector("select")?.value ?? null, desc: row.querySelector(".setting-item-description")?.textContent ?? "" } : null;

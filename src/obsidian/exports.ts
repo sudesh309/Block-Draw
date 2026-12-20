@@ -2,6 +2,9 @@ import { Notice, normalizePath, TFile, type App } from "obsidian";
 import { exportWorkbookToGoogleSheets } from "../export/gsheets/exporter";
 import { AppsScriptTransport, RestSheetsTransport, type SheetsTransport } from "../export/gsheets/transport";
 import { GRAPH_EXPORTS, type GraphFormat } from "../export/graph";
+import { exportToGoogleSlides } from "../export/gslides/exporter";
+import { slidePlan } from "../export/gslides/slides";
+import { AppsScriptSlidesTransport, RestSlidesTransport, type SlidesTransport } from "../export/gslides/transport";
 import { exportJsonText } from "../export/json";
 import { buildWorkbook } from "../export/workbook/layout";
 import { writeXlsx } from "../export/workbook/xlsx";
@@ -186,6 +189,55 @@ export async function exportGoogleSheets(
 		);
 		if (ctx.settings.sheets.openAfterExport) void openExternal(ctx.app, result.url);
 		return { spreadsheetId: result.spreadsheetId, url: result.url, exportedAt: new Date().toISOString(), sheetIds: result.sheetIds };
+	} catch (e) {
+		notice.hide();
+		throw e;
+	}
+}
+
+/* ------------------------------------------------------- Google Slides */
+
+/** Slides go through the same connection as Sheets: the Apps Script bridge or the Google account. */
+export function slidesTransport(ctx: ExportContext): SlidesTransport {
+	const s = ctx.settings.sheets;
+	if (s.method === "oauth") return new RestSlidesTransport(() => ctx.auth.accessToken(), obsidianHttp);
+	if (!s.appsScriptUrl.trim()) {
+		throw new Error("Set up the Google connection first: Settings → Block Draw → Google Sheets (it is used for Google Slides too).");
+	}
+	const bridge = new AppsScriptTransport(s.appsScriptUrl.trim(), s.appsScriptSecret, obsidianHttp);
+	return new AppsScriptSlidesTransport((action, payload) => bridge.call(action, payload));
+}
+
+/**
+ * Exports frames as slides of editable shapes, text and connectors. A whole-drawing export
+ * returns the info to store so the next export updates the same presentation; a one-frame
+ * export always makes a new presentation and returns null.
+ */
+export async function exportGoogleSlides(
+	ctx: ExportContext,
+	source: TFile,
+	drawing: DrawingFile,
+	opts: { frameId?: string | null; forceNew?: boolean } = {},
+): Promise<{ presentationId: string; url: string; exportedAt: string; slideIds: string[] } | null> {
+	const frame = opts.frameId ? drawing.elements.find((e) => e.id === opts.frameId) : null;
+	const single = isFrame(frame) ? frame : null;
+	const slides = slidePlan(drawing, source.basename, single?.id ?? null);
+	if (!slides.length) throw new Error(single ? `The frame “${single.title}” has no blocks to export.` : "Nothing to export: the drawing has no blocks.");
+	const transport = slidesTransport(ctx);
+	if (ctx.settings.sheets.method !== "oauth") await confirmAppsScriptUrl(ctx.app, ctx.settings.sheets.appsScriptUrl.trim());
+	const previous = drawing.exports?.googleSlides;
+	const target =
+		!single && !opts.forceNew && ctx.settings.sheets.updateExisting && previous?.presentationId
+			? { presentationId: previous.presentationId, slideIds: previous.slideIds ?? [] }
+			: null;
+	const title = single ? `${source.basename} – ${single.title.trim() || "Frame"}` : source.basename;
+	const notice = new Notice("Exporting to Google Slides…", 0);
+	try {
+		const result = await exportToGoogleSlides(slides, transport, { title, target, onProgress: (m) => notice.setMessage(`Google Slides: ${m}`) });
+		notice.hide();
+		new Notice(`${result.created ? "Created" : "Updated"} the Google Slides presentation for “${title}” (${slides.length} slide${slides.length === 1 ? "" : "s"}).`);
+		if (ctx.settings.sheets.openAfterExport) void openExternal(ctx.app, result.url);
+		return single ? null : { presentationId: result.presentationId, url: result.url, exportedAt: new Date().toISOString(), slideIds: result.slideIds };
 	} catch (e) {
 		notice.hide();
 		throw e;

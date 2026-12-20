@@ -1,0 +1,1553 @@
+{
+ "request": {
+  "createLine": "CreateLineRequest",
+  "createShape": "CreateShapeRequest",
+  "createSlide": "CreateSlideRequest",
+  "createTable": "CreateTableRequest",
+  "deleteObject": "DeleteObjectRequest",
+  "insertText": "InsertTextRequest",
+  "rerouteLine": "RerouteLineRequest",
+  "updateLineProperties": "UpdateLinePropertiesRequest",
+  "updatePageElementAltText": "UpdatePageElementAltTextRequest",
+  "updateParagraphStyle": "UpdateParagraphStyleRequest",
+  "updateShapeProperties": "UpdateShapePropertiesRequest",
+  "updateTextStyle": "UpdateTextStyleRequest"
+ },
+ "revision": "20261217",
+ "schemas": {
+  "AffineTransform": {
+   "description": "AffineTransform uses a 3x3 matrix with an implied last row of [ 0 0 1 ] to transform source coordinates (x,y) into destination coordinates (x', y') according to: x' x = shear_y scale_y translate_y 1 [ 1 ] After transformation, x' = scale_x * x + shear_x * y + translate_x; y' = scale_y * y + shear_y * x + translate_y; This message is therefore composed of these six matrix elements.",
+   "id": "AffineTransform",
+   "properties": {
+    "scaleX": {
+     "description": "The X coordinate scaling element.",
+     "format": "double",
+     "type": "number"
+    },
+    "scaleY": {
+     "description": "The Y coordinate scaling element.",
+     "format": "double",
+     "type": "number"
+    },
+    "shearX": {
+     "description": "The X coordinate shearing element.",
+     "format": "double",
+     "type": "number"
+    },
+    "shearY": {
+     "description": "The Y coordinate shearing element.",
+     "format": "double",
+     "type": "number"
+    },
+    "translateX": {
+     "description": "The X coordinate translation element.",
+     "format": "double",
+     "type": "number"
+    },
+    "translateY": {
+     "description": "The Y coordinate translation element.",
+     "format": "double",
+     "type": "number"
+    },
+    "unit": {
+     "description": "The units for translate elements.",
+     "enum": [
+      "UNIT_UNSPECIFIED",
+      "EMU",
+      "PT"
+     ],
+     "enumDescriptions": [
+      "The units are unknown.",
+      "An English Metric Unit (EMU) is defined as 1/360,000 of a centimeter and thus there are 914,400 EMUs per inch, and 12,700 EMUs per point.",
+      "A point, 1/72 of an inch."
+     ],
+     "type": "string"
+    }
+   },
+   "type": "object"
+  },
+  "Autofit": {
+   "description": "The autofit properties of a Shape. This property is only set for shapes that allow text.",
+   "id": "Autofit",
+   "properties": {
+    "autofitType": {
+     "description": "The autofit type of the shape. If the autofit type is AUTOFIT_TYPE_UNSPECIFIED, the autofit type is inherited from a parent placeholder if it exists. The field is automatically set to NONE if a request is made that might affect text fitting within its bounding text box. In this case, the font_scale is applied to the font_size and the line_spacing_reduction is applied to the line_spacing. Both properties are also reset to default values.",
+     "enum": [
+      "AUTOFIT_TYPE_UNSPECIFIED",
+      "NONE",
+      "TEXT_AUTOFIT",
+      "SHAPE_AUTOFIT"
+     ],
+     "enumDescriptions": [
+      "The autofit type is unspecified.",
+      "Do not autofit.",
+      "Shrink text on overflow to fit the shape.",
+      "Resize the shape to fit the text."
+     ],
+     "type": "string"
+    },
+    "fontScale": {
+     "description": "The font scale applied to the shape. For shapes with autofit_type NONE or SHAPE_AUTOFIT, this value is the default value of 1. For TEXT_AUTOFIT, this value multiplied by the font_size gives the font size that's rendered in the editor. This property is read-only.",
+     "format": "float",
+     "type": "number"
+    },
+    "lineSpacingReduction": {
+     "description": "The line spacing reduction applied to the shape. For shapes with autofit_type NONE or SHAPE_AUTOFIT, this value is the default value of 0. For TEXT_AUTOFIT, this value subtracted from the line_spacing gives the line spacing that's rendered in the editor. This property is read-only.",
+     "format": "float",
+     "type": "number"
+    }
+   },
+   "type": "object"
+  },
+  "CreateLineRequest": {
+   "description": "Creates a line.",
+   "id": "CreateLineRequest",
+   "properties": {
+    "category": {
+     "description": "The category of the line to be created. The exact line type created is determined based on the category and how it's routed to connect to other page elements. If you specify both a `category` and a `line_category`, the `category` takes precedence. If you do not specify a value for `category`, but specify a value for `line_category`, then the specified `line_category` value is used. If you do not specify either, then STRAIGHT is used.",
+     "enum": [
+      "LINE_CATEGORY_UNSPECIFIED",
+      "STRAIGHT",
+      "BENT",
+      "CURVED"
+     ],
+     "enumDescriptions": [
+      "Unspecified line category.",
+      "Straight connectors, including straight connector 1.",
+      "Bent connectors, including bent connector 2 to 5.",
+      "Curved connectors, including curved connector 2 to 5."
+     ],
+     "type": "string"
+    },
+    "elementProperties": {
+     "$ref": "PageElementProperties",
+     "description": "The element properties for the line."
+    },
+    "lineCategory": {
+     "deprecated": true,
+     "description": "The category of the line to be created. *Deprecated*: use `category` instead. The exact line type created is determined based on the category and how it's routed to connect to other page elements. If you specify both a `category` and a `line_category`, the `category` takes precedence.",
+     "enum": [
+      "STRAIGHT",
+      "BENT",
+      "CURVED"
+     ],
+     "enumDescriptions": [
+      "Straight connectors, including straight connector 1. The is the default category when one is not specified.",
+      "Bent connectors, including bent connector 2 to 5.",
+      "Curved connectors, including curved connector 2 to 5."
+     ],
+     "type": "string"
+    },
+    "objectId": {
+     "description": "A user-supplied object ID. If you specify an ID, it must be unique among all pages and page elements in the presentation. The ID must start with an alphanumeric character or an underscore (matches regex `[a-zA-Z0-9_]`); remaining characters may include those as well as a hyphen or colon (matches regex `[a-zA-Z0-9_-:]`). The length of the ID must not be less than 5 or greater than 50. If you don't specify an ID, a unique one is generated.",
+     "type": "string"
+    }
+   },
+   "type": "object"
+  },
+  "CreateShapeRequest": {
+   "description": "Creates a new shape.",
+   "id": "CreateShapeRequest",
+   "properties": {
+    "elementProperties": {
+     "$ref": "PageElementProperties",
+     "description": "The element properties for the shape."
+    },
+    "objectId": {
+     "description": "A user-supplied object ID. If you specify an ID, it must be unique among all pages and page elements in the presentation. The ID must start with an alphanumeric character or an underscore (matches regex `[a-zA-Z0-9_]`); remaining characters may include those as well as a hyphen or colon (matches regex `[a-zA-Z0-9_-:]`). The length of the ID must not be less than 5 or greater than 50. If empty, a unique identifier will be generated.",
+     "type": "string"
+    },
+    "shapeType": {
+     "description": "The shape type.",
+     "enum": [
+      "TYPE_UNSPECIFIED",
+      "TEXT_BOX",
+      "RECTANGLE",
+      "ROUND_RECTANGLE",
+      "ELLIPSE",
+      "ARC",
+      "BENT_ARROW",
+      "BENT_UP_ARROW",
+      "BEVEL",
+      "BLOCK_ARC",
+      "BRACE_PAIR",
+      "BRACKET_PAIR",
+      "CAN",
+      "CHEVRON",
+      "CHORD",
+      "CLOUD",
+      "CORNER",
+      "CUBE",
+      "CURVED_DOWN_ARROW",
+      "CURVED_LEFT_ARROW",
+      "CURVED_RIGHT_ARROW",
+      "CURVED_UP_ARROW",
+      "DECAGON",
+      "DIAGONAL_STRIPE",
+      "DIAMOND",
+      "DODECAGON",
+      "DONUT",
+      "DOUBLE_WAVE",
+      "DOWN_ARROW",
+      "DOWN_ARROW_CALLOUT",
+      "FOLDED_CORNER",
+      "FRAME",
+      "HALF_FRAME",
+      "HEART",
+      "HEPTAGON",
+      "HEXAGON",
+      "HOME_PLATE",
+      "HORIZONTAL_SCROLL",
+      "IRREGULAR_SEAL_1",
+      "IRREGULAR_SEAL_2",
+      "LEFT_ARROW",
+      "LEFT_ARROW_CALLOUT",
+      "LEFT_BRACE",
+      "LEFT_BRACKET",
+      "LEFT_RIGHT_ARROW",
+      "LEFT_RIGHT_ARROW_CALLOUT",
+      "LEFT_RIGHT_UP_ARROW",
+      "LEFT_UP_ARROW",
+      "LIGHTNING_BOLT",
+      "MATH_DIVIDE",
+      "MATH_EQUAL",
+      "MATH_MINUS",
+      "MATH_MULTIPLY",
+      "MATH_NOT_EQUAL",
+      "MATH_PLUS",
+      "MOON",
+      "NO_SMOKING",
+      "NOTCHED_RIGHT_ARROW",
+      "OCTAGON",
+      "PARALLELOGRAM",
+      "PENTAGON",
+      "PIE",
+      "PLAQUE",
+      "PLUS",
+      "QUAD_ARROW",
+      "QUAD_ARROW_CALLOUT",
+      "RIBBON",
+      "RIBBON_2",
+      "RIGHT_ARROW",
+      "RIGHT_ARROW_CALLOUT",
+      "RIGHT_BRACE",
+      "RIGHT_BRACKET",
+      "ROUND_1_RECTANGLE",
+      "ROUND_2_DIAGONAL_RECTANGLE",
+      "ROUND_2_SAME_RECTANGLE",
+      "RIGHT_TRIANGLE",
+      "SMILEY_FACE",
+      "SNIP_1_RECTANGLE",
+      "SNIP_2_DIAGONAL_RECTANGLE",
+      "SNIP_2_SAME_RECTANGLE",
+      "SNIP_ROUND_RECTANGLE",
+      "STAR_10",
+      "STAR_12",
+      "STAR_16",
+      "STAR_24",
+      "STAR_32",
+      "STAR_4",
+      "STAR_5",
+      "STAR_6",
+      "STAR_7",
+      "STAR_8",
+      "STRIPED_RIGHT_ARROW",
+      "SUN",
+      "TRAPEZOID",
+      "TRIANGLE",
+      "UP_ARROW",
+      "UP_ARROW_CALLOUT",
+      "UP_DOWN_ARROW",
+      "UTURN_ARROW",
+      "VERTICAL_SCROLL",
+      "WAVE",
+      "WEDGE_ELLIPSE_CALLOUT",
+      "WEDGE_RECTANGLE_CALLOUT",
+      "WEDGE_ROUND_RECTANGLE_CALLOUT",
+      "FLOW_CHART_ALTERNATE_PROCESS",
+      "FLOW_CHART_COLLATE",
+      "FLOW_CHART_CONNECTOR",
+      "FLOW_CHART_DECISION",
+      "FLOW_CHART_DELAY",
+      "FLOW_CHART_DISPLAY",
+      "FLOW_CHART_DOCUMENT",
+      "FLOW_CHART_EXTRACT",
+      "FLOW_CHART_INPUT_OUTPUT",
+      "FLOW_CHART_INTERNAL_STORAGE",
+      "FLOW_CHART_MAGNETIC_DISK",
+      "FLOW_CHART_MAGNETIC_DRUM",
+      "FLOW_CHART_MAGNETIC_TAPE",
+      "FLOW_CHART_MANUAL_INPUT",
+      "FLOW_CHART_MANUAL_OPERATION",
+      "FLOW_CHART_MERGE",
+      "FLOW_CHART_MULTIDOCUMENT",
+      "FLOW_CHART_OFFLINE_STORAGE",
+      "FLOW_CHART_OFFPAGE_CONNECTOR",
+      "FLOW_CHART_ONLINE_STORAGE",
+      "FLOW_CHART_OR",
+      "FLOW_CHART_PREDEFINED_PROCESS",
+      "FLOW_CHART_PREPARATION",
+      "FLOW_CHART_PROCESS",
+      "FLOW_CHART_PUNCHED_CARD",
+      "FLOW_CHART_PUNCHED_TAPE",
+      "FLOW_CHART_SORT",
+      "FLOW_CHART_SUMMING_JUNCTION",
+      "FLOW_CHART_TERMINATOR",
+      "ARROW_EAST",
+      "ARROW_NORTH_EAST",
+      "ARROW_NORTH",
+      "SPEECH",
+      "STARBURST",
+      "TEARDROP",
+      "ELLIPSE_RIBBON",
+      "ELLIPSE_RIBBON_2",
+      "CLOUD_CALLOUT",
+      "CUSTOM"
+     ],
+     "enumDescriptions": [
+      "Default value. This value is unused.",
+      "Text box shape.",
+      "Rectangle shape. Corresponds to ECMA-376 ST_ShapeType 'rect'",
+      "Round corner rectangle shape. Corresponds to ECMA-376 ST_ShapeType 'roundRect'",
+      "Ellipse shape. Corresponds to ECMA-376 ST_ShapeType 'ellipse'",
+      "Curved arc shape. Corresponds to ECMA-376 ST_ShapeType 'arc'",
+      "Bent arrow shape. Corresponds to ECMA-376 ST_ShapeType 'bentArrow'",
+      "Bent up arrow shape. Corresponds to ECMA-376 ST_ShapeType 'bentUpArrow'",
+      "Bevel shape. Corresponds to ECMA-376 ST_ShapeType 'bevel'",
+      "Block arc shape. Corresponds to ECMA-376 ST_ShapeType 'blockArc'",
+      "Brace pair shape. Corresponds to ECMA-376 ST_ShapeType 'bracePair'",
+      "Bracket pair shape. Corresponds to ECMA-376 ST_ShapeType 'bracketPair'",
+      "Can shape. Corresponds to ECMA-376 ST_ShapeType 'can'",
+      "Chevron shape. Corresponds to ECMA-376 ST_ShapeType 'chevron'",
+      "Chord shape. Corresponds to ECMA-376 ST_ShapeType 'chord'",
+      "Cloud shape. Corresponds to ECMA-376 ST_ShapeType 'cloud'",
+      "Corner shape. Corresponds to ECMA-376 ST_ShapeType 'corner'",
+      "Cube shape. Corresponds to ECMA-376 ST_ShapeType 'cube'",
+      "Curved down arrow shape. Corresponds to ECMA-376 ST_ShapeType 'curvedDownArrow'",
+      "Curved left arrow shape. Corresponds to ECMA-376 ST_ShapeType 'curvedLeftArrow'",
+      "Curved right arrow shape. Corresponds to ECMA-376 ST_ShapeType 'curvedRightArrow'",
+      "Curved up arrow shape. Corresponds to ECMA-376 ST_ShapeType 'curvedUpArrow'",
+      "Decagon shape. Corresponds to ECMA-376 ST_ShapeType 'decagon'",
+      "Diagonal stripe shape. Corresponds to ECMA-376 ST_ShapeType 'diagStripe'",
+      "Diamond shape. Corresponds to ECMA-376 ST_ShapeType 'diamond'",
+      "Dodecagon shape. Corresponds to ECMA-376 ST_ShapeType 'dodecagon'",
+      "Donut shape. Corresponds to ECMA-376 ST_ShapeType 'donut'",
+      "Double wave shape. Corresponds to ECMA-376 ST_ShapeType 'doubleWave'",
+      "Down arrow shape. Corresponds to ECMA-376 ST_ShapeType 'downArrow'",
+      "Callout down arrow shape. Corresponds to ECMA-376 ST_ShapeType 'downArrowCallout'",
+      "Folded corner shape. Corresponds to ECMA-376 ST_ShapeType 'foldedCorner'",
+      "Frame shape. Corresponds to ECMA-376 ST_ShapeType 'frame'",
+      "Half frame shape. Corresponds to ECMA-376 ST_ShapeType 'halfFrame'",
+      "Heart shape. Corresponds to ECMA-376 ST_ShapeType 'heart'",
+      "Heptagon shape. Corresponds to ECMA-376 ST_ShapeType 'heptagon'",
+      "Hexagon shape. Corresponds to ECMA-376 ST_ShapeType 'hexagon'",
+      "Home plate shape. Corresponds to ECMA-376 ST_ShapeType 'homePlate'",
+      "Horizontal scroll shape. Corresponds to ECMA-376 ST_ShapeType 'horizontalScroll'",
+      "Irregular seal 1 shape. Corresponds to ECMA-376 ST_ShapeType 'irregularSeal1'",
+      "Irregular seal 2 shape. Corresponds to ECMA-376 ST_ShapeType 'irregularSeal2'",
+      "Left arrow shape. Corresponds to ECMA-376 ST_ShapeType 'leftArrow'",
+      "Callout left arrow shape. Corresponds to ECMA-376 ST_ShapeType 'leftArrowCallout'",
+      "Left brace shape. Corresponds to ECMA-376 ST_ShapeType 'leftBrace'",
+      "Left bracket shape. Corresponds to ECMA-376 ST_ShapeType 'leftBracket'",
+      "Left right arrow shape. Corresponds to ECMA-376 ST_ShapeType 'leftRightArrow'",
+      "Callout left right arrow shape. Corresponds to ECMA-376 ST_ShapeType 'leftRightArrowCallout'",
+      "Left right up arrow shape. Corresponds to ECMA-376 ST_ShapeType 'leftRightUpArrow'",
+      "Left up arrow shape. Corresponds to ECMA-376 ST_ShapeType 'leftUpArrow'",
+      "Lightning bolt shape. Corresponds to ECMA-376 ST_ShapeType 'lightningBolt'",
+      "Divide math shape. Corresponds to ECMA-376 ST_ShapeType 'mathDivide'",
+      "Equal math shape. Corresponds to ECMA-376 ST_ShapeType 'mathEqual'",
+      "Minus math shape. Corresponds to ECMA-376 ST_ShapeType 'mathMinus'",
+      "Multiply math shape. Corresponds to ECMA-376 ST_ShapeType 'mathMultiply'",
+      "Not equal math shape. Corresponds to ECMA-376 ST_ShapeType 'mathNotEqual'",
+      "Plus math shape. Corresponds to ECMA-376 ST_ShapeType 'mathPlus'",
+      "Moon shape. Corresponds to ECMA-376 ST_ShapeType 'moon'",
+      "No smoking shape. Corresponds to ECMA-376 ST_ShapeType 'noSmoking'",
+      "Notched right arrow shape. Corresponds to ECMA-376 ST_ShapeType 'notchedRightArrow'",
+      "Octagon shape. Corresponds to ECMA-376 ST_ShapeType 'octagon'",
+      "Parallelogram shape. Corresponds to ECMA-376 ST_ShapeType 'parallelogram'",
+      "Pentagon shape. Corresponds to ECMA-376 ST_ShapeType 'pentagon'",
+      "Pie shape. Corresponds to ECMA-376 ST_ShapeType 'pie'",
+      "Plaque shape. Corresponds to ECMA-376 ST_ShapeType 'plaque'",
+      "Plus shape. Corresponds to ECMA-376 ST_ShapeType 'plus'",
+      "Quad-arrow shape. Corresponds to ECMA-376 ST_ShapeType 'quadArrow'",
+      "Callout quad-arrow shape. Corresponds to ECMA-376 ST_ShapeType 'quadArrowCallout'",
+      "Ribbon shape. Corresponds to ECMA-376 ST_ShapeType 'ribbon'",
+      "Ribbon 2 shape. Corresponds to ECMA-376 ST_ShapeType 'ribbon2'",
+      "Right arrow shape. Corresponds to ECMA-376 ST_ShapeType 'rightArrow'",
+      "Callout right arrow shape. Corresponds to ECMA-376 ST_ShapeType 'rightArrowCallout'",
+      "Right brace shape. Corresponds to ECMA-376 ST_ShapeType 'rightBrace'",
+      "Right bracket shape. Corresponds to ECMA-376 ST_ShapeType 'rightBracket'",
+      "One round corner rectangle shape. Corresponds to ECMA-376 ST_ShapeType 'round1Rect'",
+      "Two diagonal round corner rectangle shape. Corresponds to ECMA-376 ST_ShapeType 'round2DiagRect'",
+      "Two same-side round corner rectangle shape. Corresponds to ECMA-376 ST_ShapeType 'round2SameRect'",
+      "Right triangle shape. Corresponds to ECMA-376 ST_ShapeType 'rtTriangle'",
+      "Smiley face shape. Corresponds to ECMA-376 ST_ShapeType 'smileyFace'",
+      "One snip corner rectangle shape. Corresponds to ECMA-376 ST_ShapeType 'snip1Rect'",
+      "Two diagonal snip corner rectangle shape. Corresponds to ECMA-376 ST_ShapeType 'snip2DiagRect'",
+      "Two same-side snip corner rectangle shape. Corresponds to ECMA-376 ST_ShapeType 'snip2SameRect'",
+      "One snip one round corner rectangle shape. Corresponds to ECMA-376 ST_ShapeType 'snipRoundRect'",
+      "Ten pointed star shape. Corresponds to ECMA-376 ST_ShapeType 'star10'",
+      "Twelve pointed star shape. Corresponds to ECMA-376 ST_ShapeType 'star12'",
+      "Sixteen pointed star shape. Corresponds to ECMA-376 ST_ShapeType 'star16'",
+      "Twenty four pointed star shape. Corresponds to ECMA-376 ST_ShapeType 'star24'",
+      "Thirty two pointed star shape. Corresponds to ECMA-376 ST_ShapeType 'star32'",
+      "Four pointed star shape. Corresponds to ECMA-376 ST_ShapeType 'star4'",
+      "Five pointed star shape. Corresponds to ECMA-376 ST_ShapeType 'star5'",
+      "Six pointed star shape. Corresponds to ECMA-376 ST_ShapeType 'star6'",
+      "Seven pointed star shape. Corresponds to ECMA-376 ST_ShapeType 'star7'",
+      "Eight pointed star shape. Corresponds to ECMA-376 ST_ShapeType 'star8'",
+      "Striped right arrow shape. Corresponds to ECMA-376 ST_ShapeType 'stripedRightArrow'",
+      "Sun shape. Corresponds to ECMA-376 ST_ShapeType 'sun'",
+      "Trapezoid shape. Corresponds to ECMA-376 ST_ShapeType 'trapezoid'",
+      "Triangle shape. Corresponds to ECMA-376 ST_ShapeType 'triangle'",
+      "Up arrow shape. Corresponds to ECMA-376 ST_ShapeType 'upArrow'",
+      "Callout up arrow shape. Corresponds to ECMA-376 ST_ShapeType 'upArrowCallout'",
+      "Up down arrow shape. Corresponds to ECMA-376 ST_ShapeType 'upDownArrow'",
+      "U-turn arrow shape. Corresponds to ECMA-376 ST_ShapeType 'uturnArrow'",
+      "Vertical scroll shape. Corresponds to ECMA-376 ST_ShapeType 'verticalScroll'",
+      "Wave shape. Corresponds to ECMA-376 ST_ShapeType 'wave'",
+      "Callout wedge ellipse shape. Corresponds to ECMA-376 ST_ShapeType 'wedgeEllipseCallout'",
+      "Callout wedge rectangle shape. Corresponds to ECMA-376 ST_ShapeType 'wedgeRectCallout'",
+      "Callout wedge round rectangle shape. Corresponds to ECMA-376 ST_ShapeType 'wedgeRoundRectCallout'",
+      "Alternate process flow shape. Corresponds to ECMA-376 ST_ShapeType 'flowChartAlternateProcess'",
+      "Collate flow shape. Corresponds to ECMA-376 ST_ShapeType 'flowChartCollate'",
+      "Connector flow shape. Corresponds to ECMA-376 ST_ShapeType 'flowChartConnector'",
+      "Decision flow shape. Corresponds to ECMA-376 ST_ShapeType 'flowChartDecision'",
+      "Delay flow shape. Corresponds to ECMA-376 ST_ShapeType 'flowChartDelay'",
+      "Display flow shape. Corresponds to ECMA-376 ST_ShapeType 'flowChartDisplay'",
+      "Document flow shape. Corresponds to ECMA-376 ST_ShapeType 'flowChartDocument'",
+      "Extract flow shape. Corresponds to ECMA-376 ST_ShapeType 'flowChartExtract'",
+      "Input output flow shape. Corresponds to ECMA-376 ST_ShapeType 'flowChartInputOutput'",
+      "Internal storage flow shape. Corresponds to ECMA-376 ST_ShapeType 'flowChartInternalStorage'",
+      "Magnetic disk flow shape. Corresponds to ECMA-376 ST_ShapeType 'flowChartMagneticDisk'",
+      "Magnetic drum flow shape. Corresponds to ECMA-376 ST_ShapeType 'flowChartMagneticDrum'",
+      "Magnetic tape flow shape. Corresponds to ECMA-376 ST_ShapeType 'flowChartMagneticTape'",
+      "Manual input flow shape. Corresponds to ECMA-376 ST_ShapeType 'flowChartManualInput'",
+      "Manual operation flow shape. Corresponds to ECMA-376 ST_ShapeType 'flowChartManualOperation'",
+      "Merge flow shape. Corresponds to ECMA-376 ST_ShapeType 'flowChartMerge'",
+      "Multi-document flow shape. Corresponds to ECMA-376 ST_ShapeType 'flowChartMultidocument'",
+      "Offline storage flow shape. Corresponds to ECMA-376 ST_ShapeType 'flowChartOfflineStorage'",
+      "Off-page connector flow shape. Corresponds to ECMA-376 ST_ShapeType 'flowChartOffpageConnector'",
+      "Online storage flow shape. Corresponds to ECMA-376 ST_ShapeType 'flowChartOnlineStorage'",
+      "Or flow shape. Corresponds to ECMA-376 ST_ShapeType 'flowChartOr'",
+      "Predefined process flow shape. Corresponds to ECMA-376 ST_ShapeType 'flowChartPredefinedProcess'",
+      "Preparation flow shape. Corresponds to ECMA-376 ST_ShapeType 'flowChartPreparation'",
+      "Process flow shape. Corresponds to ECMA-376 ST_ShapeType 'flowChartProcess'",
+      "Punched card flow shape. Corresponds to ECMA-376 ST_ShapeType 'flowChartPunchedCard'",
+      "Punched tape flow shape. Corresponds to ECMA-376 ST_ShapeType 'flowChartPunchedTape'",
+      "Sort flow shape. Corresponds to ECMA-376 ST_ShapeType 'flowChartSort'",
+      "Summing junction flow shape. Corresponds to ECMA-376 ST_ShapeType 'flowChartSummingJunction'",
+      "Terminator flow shape. Corresponds to ECMA-376 ST_ShapeType 'flowChartTerminator'",
+      "East arrow shape.",
+      "Northeast arrow shape.",
+      "North arrow shape.",
+      "Speech shape.",
+      "Star burst shape.",
+      "Teardrop shape. Corresponds to ECMA-376 ST_ShapeType 'teardrop'",
+      "Ellipse ribbon shape. Corresponds to ECMA-376 ST_ShapeType 'ellipseRibbon'",
+      "Ellipse ribbon 2 shape. Corresponds to ECMA-376 ST_ShapeType 'ellipseRibbon2'",
+      "Callout cloud shape. Corresponds to ECMA-376 ST_ShapeType 'cloudCallout'",
+      "Custom shape."
+     ],
+     "type": "string"
+    }
+   },
+   "type": "object"
+  },
+  "CreateSlideRequest": {
+   "description": "Creates a slide.",
+   "id": "CreateSlideRequest",
+   "properties": {
+    "insertionIndex": {
+     "description": "The optional zero-based index indicating where to insert the slides. If you don't specify an index, the slide is created at the end.",
+     "format": "int32",
+     "type": "integer"
+    },
+    "objectId": {
+     "description": "A user-supplied object ID. If you specify an ID, it must be unique among all pages and page elements in the presentation. The ID must start with an alphanumeric character or an underscore (matches regex `[a-zA-Z0-9_]`); remaining characters may include those as well as a hyphen or colon (matches regex `[a-zA-Z0-9_-:]`). The ID length must be between 5 and 50 characters, inclusive. If you don't specify an ID, a unique one is generated.",
+     "type": "string"
+    },
+    "placeholderIdMappings": {
+     "description": "An optional list of object ID mappings from the placeholder(s) on the layout to the placeholders that are created on the slide from the specified layout. Can only be used when `slide_layout_reference` is specified.",
+     "items": {
+      "$ref": "LayoutPlaceholderIdMapping"
+     },
+     "type": "array"
+    },
+    "slideLayoutReference": {
+     "$ref": "LayoutReference",
+     "description": "Layout reference of the slide to be inserted, based on the *current master*, which is one of the following: - The master of the previous slide index. - The master of the first slide, if the insertion_index is zero. - The first master in the presentation, if there are no slides. If the LayoutReference is not found in the current master, a 400 bad request error is returned. If you don't specify a layout reference, the slide uses the predefined `BLANK` layout."
+    }
+   },
+   "type": "object"
+  },
+  "CreateTableRequest": {
+   "description": "Creates a new table.",
+   "id": "CreateTableRequest",
+   "properties": {
+    "columns": {
+     "description": "Number of columns in the table.",
+     "format": "int32",
+     "type": "integer"
+    },
+    "elementProperties": {
+     "$ref": "PageElementProperties",
+     "description": "The element properties for the table. The table will be created at the provided size, subject to a minimum size. If no size is provided, the table will be automatically sized. Table transforms must have a scale of 1 and no shear components. If no transform is provided, the table will be centered on the page."
+    },
+    "objectId": {
+     "description": "A user-supplied object ID. If you specify an ID, it must be unique among all pages and page elements in the presentation. The ID must start with an alphanumeric character or an underscore (matches regex `[a-zA-Z0-9_]`); remaining characters may include those as well as a hyphen or colon (matches regex `[a-zA-Z0-9_-:]`). The length of the ID must not be less than 5 or greater than 50. If you don't specify an ID, a unique one is generated.",
+     "type": "string"
+    },
+    "rows": {
+     "description": "Number of rows in the table.",
+     "format": "int32",
+     "type": "integer"
+    }
+   },
+   "type": "object"
+  },
+  "DeleteObjectRequest": {
+   "description": "Deletes an object, either pages or page elements, from the presentation.",
+   "id": "DeleteObjectRequest",
+   "properties": {
+    "objectId": {
+     "description": "The object ID of the page or page element to delete. If after a delete operation a group contains only 1 or no page elements, the group is also deleted. If a placeholder is deleted on a layout, any empty inheriting placeholders are also deleted.",
+     "type": "string"
+    }
+   },
+   "type": "object"
+  },
+  "Dimension": {
+   "description": "A magnitude in a single direction in the specified units.",
+   "id": "Dimension",
+   "properties": {
+    "magnitude": {
+     "description": "The magnitude.",
+     "format": "double",
+     "type": "number"
+    },
+    "unit": {
+     "description": "The units for magnitude.",
+     "enum": [
+      "UNIT_UNSPECIFIED",
+      "EMU",
+      "PT"
+     ],
+     "enumDescriptions": [
+      "The units are unknown.",
+      "An English Metric Unit (EMU) is defined as 1/360,000 of a centimeter and thus there are 914,400 EMUs per inch, and 12,700 EMUs per point.",
+      "A point, 1/72 of an inch."
+     ],
+     "type": "string"
+    }
+   },
+   "type": "object"
+  },
+  "InsertTextRequest": {
+   "description": "Inserts text into a shape or a table cell.",
+   "id": "InsertTextRequest",
+   "properties": {
+    "cellLocation": {
+     "$ref": "TableCellLocation",
+     "description": "The optional table cell location if the text is to be inserted into a table cell. If present, the object_id must refer to a table."
+    },
+    "insertionIndex": {
+     "description": "The index where the text will be inserted, in Unicode code units, based on TextElement indexes. The index is zero-based and is computed from the start of the string. The index may be adjusted to prevent insertions inside Unicode grapheme clusters. In these cases, the text will be inserted immediately after the grapheme cluster.",
+     "format": "int32",
+     "type": "integer"
+    },
+    "objectId": {
+     "description": "The object ID of the shape or table where the text will be inserted.",
+     "type": "string"
+    },
+    "text": {
+     "description": "The text to be inserted. Inserting a newline character will implicitly create a new ParagraphMarker at that index. The paragraph style of the new paragraph will be copied from the paragraph at the current insertion index, including lists and bullets. Text styles for inserted text will be determined automatically, generally preserving the styling of neighboring text. In most cases, the text will be added to the TextRun that exists at the insertion index. Some control characters (U+0000-U+0008, U+000C-U+001F) and characters from the Unicode Basic Multilingual Plane Private Use Area (U+E000-U+F8FF) will be stripped out of the inserted text.",
+     "type": "string"
+    }
+   },
+   "type": "object"
+  },
+  "LayoutPlaceholderIdMapping": {
+   "description": "The user-specified ID mapping for a placeholder that will be created on a slide from a specified layout.",
+   "id": "LayoutPlaceholderIdMapping",
+   "properties": {
+    "layoutPlaceholder": {
+     "$ref": "Placeholder",
+     "description": "The placeholder on a layout that will be applied to a slide. Only type and index are needed. For example, a predefined `TITLE_AND_BODY` layout may usually have a TITLE placeholder with index 0 and a BODY placeholder with index 0."
+    },
+    "layoutPlaceholderObjectId": {
+     "description": "The object ID of the placeholder on a layout that will be applied to a slide.",
+     "type": "string"
+    },
+    "objectId": {
+     "description": "A user-supplied object ID for the placeholder identified above that to be created onto a slide. If you specify an ID, it must be unique among all pages and page elements in the presentation. The ID must start with an alphanumeric character or an underscore (matches regex `[a-zA-Z0-9_]`); remaining characters may include those as well as a hyphen or colon (matches regex `[a-zA-Z0-9_-:]`). The length of the ID must not be less than 5 or greater than 50. If you don't specify an ID, a unique one is generated.",
+     "type": "string"
+    }
+   },
+   "type": "object"
+  },
+  "LayoutReference": {
+   "description": "Slide layout reference. This may reference either: - A predefined layout - One of the layouts in the presentation.",
+   "id": "LayoutReference",
+   "properties": {
+    "layoutId": {
+     "description": "Layout ID: the object ID of one of the layouts in the presentation.",
+     "type": "string"
+    },
+    "predefinedLayout": {
+     "description": "Predefined layout.",
+     "enum": [
+      "PREDEFINED_LAYOUT_UNSPECIFIED",
+      "BLANK",
+      "CAPTION_ONLY",
+      "TITLE",
+      "TITLE_AND_BODY",
+      "TITLE_AND_TWO_COLUMNS",
+      "TITLE_ONLY",
+      "SECTION_HEADER",
+      "SECTION_TITLE_AND_DESCRIPTION",
+      "ONE_COLUMN_TEXT",
+      "MAIN_POINT",
+      "BIG_NUMBER"
+     ],
+     "enumDescriptions": [
+      "Unspecified layout.",
+      "Blank layout, with no placeholders.",
+      "Layout with a caption at the bottom.",
+      "Layout with a title and a subtitle.",
+      "Layout with a title and body.",
+      "Layout with a title and two columns.",
+      "Layout with only a title.",
+      "Layout with a section title.",
+      "Layout with a title and subtitle on one side and description on the other.",
+      "Layout with one title and one body, arranged in a single column.",
+      "Layout with a main point.",
+      "Layout with a big number heading."
+     ],
+     "type": "string"
+    }
+   },
+   "type": "object"
+  },
+  "LineConnection": {
+   "description": "The properties for one end of a Line connection.",
+   "id": "LineConnection",
+   "properties": {
+    "connectedObjectId": {
+     "description": "The object ID of the connected page element. Some page elements, such as groups, tables, and lines do not have connection sites and therefore cannot be connected to a connector line.",
+     "type": "string"
+    },
+    "connectionSiteIndex": {
+     "description": "The index of the connection site on the connected page element. In most cases, it corresponds to the predefined connection site index from the ECMA-376 standard. More information on those connection sites can be found in both the description of the \"cxn\" attribute in section 20.1.9.9 and \"Annex H. Example Predefined DrawingML Shape and Text Geometries\" of \"Office Open XML File Formats - Fundamentals and Markup Language Reference\", part 1 of [ECMA-376 5th edition](https://ecma-international.org/publications-and-standards/standards/ecma-376/). The position of each connection site can also be viewed from Slides editor.",
+     "format": "int32",
+     "type": "integer"
+    }
+   },
+   "type": "object"
+  },
+  "LineFill": {
+   "description": "The fill of the line.",
+   "id": "LineFill",
+   "properties": {
+    "solidFill": {
+     "$ref": "SolidFill",
+     "description": "Solid color fill."
+    }
+   },
+   "type": "object"
+  },
+  "LineProperties": {
+   "description": "The properties of the Line. When unset, these fields default to values that match the appearance of new lines created in the Slides editor.",
+   "id": "LineProperties",
+   "properties": {
+    "dashStyle": {
+     "description": "The dash style of the line.",
+     "enum": [
+      "DASH_STYLE_UNSPECIFIED",
+      "SOLID",
+      "DOT",
+      "DASH",
+      "DASH_DOT",
+      "LONG_DASH",
+      "LONG_DASH_DOT"
+     ],
+     "enumDescriptions": [
+      "Unspecified dash style.",
+      "Solid line. Corresponds to ECMA-376 ST_PresetLineDashVal value 'solid'. This is the default dash style.",
+      "Dotted line. Corresponds to ECMA-376 ST_PresetLineDashVal value 'dot'.",
+      "Dashed line. Corresponds to ECMA-376 ST_PresetLineDashVal value 'dash'.",
+      "Alternating dashes and dots. Corresponds to ECMA-376 ST_PresetLineDashVal value 'dashDot'.",
+      "Line with large dashes. Corresponds to ECMA-376 ST_PresetLineDashVal value 'lgDash'.",
+      "Alternating large dashes and dots. Corresponds to ECMA-376 ST_PresetLineDashVal value 'lgDashDot'."
+     ],
+     "type": "string"
+    },
+    "endArrow": {
+     "description": "The style of the arrow at the end of the line.",
+     "enum": [
+      "ARROW_STYLE_UNSPECIFIED",
+      "NONE",
+      "STEALTH_ARROW",
+      "FILL_ARROW",
+      "FILL_CIRCLE",
+      "FILL_SQUARE",
+      "FILL_DIAMOND",
+      "OPEN_ARROW",
+      "OPEN_CIRCLE",
+      "OPEN_SQUARE",
+      "OPEN_DIAMOND"
+     ],
+     "enumDescriptions": [
+      "An unspecified arrow style.",
+      "No arrow.",
+      "Arrow with notched back. Corresponds to ECMA-376 ST_LineEndType value 'stealth'.",
+      "Filled arrow. Corresponds to ECMA-376 ST_LineEndType value 'triangle'.",
+      "Filled circle. Corresponds to ECMA-376 ST_LineEndType value 'oval'.",
+      "Filled square.",
+      "Filled diamond. Corresponds to ECMA-376 ST_LineEndType value 'diamond'.",
+      "Hollow arrow.",
+      "Hollow circle.",
+      "Hollow square.",
+      "Hollow diamond."
+     ],
+     "type": "string"
+    },
+    "endConnection": {
+     "$ref": "LineConnection",
+     "description": "The connection at the end of the line. If unset, there is no connection. Only lines with a Type indicating it is a \"connector\" can have an `end_connection`."
+    },
+    "lineFill": {
+     "$ref": "LineFill",
+     "description": "The fill of the line. The default line fill matches the defaults for new lines created in the Slides editor."
+    },
+    "link": {
+     "$ref": "Link",
+     "description": "The hyperlink destination of the line. If unset, there is no link."
+    },
+    "startArrow": {
+     "description": "The style of the arrow at the beginning of the line.",
+     "enum": [
+      "ARROW_STYLE_UNSPECIFIED",
+      "NONE",
+      "STEALTH_ARROW",
+      "FILL_ARROW",
+      "FILL_CIRCLE",
+      "FILL_SQUARE",
+      "FILL_DIAMOND",
+      "OPEN_ARROW",
+      "OPEN_CIRCLE",
+      "OPEN_SQUARE",
+      "OPEN_DIAMOND"
+     ],
+     "enumDescriptions": [
+      "An unspecified arrow style.",
+      "No arrow.",
+      "Arrow with notched back. Corresponds to ECMA-376 ST_LineEndType value 'stealth'.",
+      "Filled arrow. Corresponds to ECMA-376 ST_LineEndType value 'triangle'.",
+      "Filled circle. Corresponds to ECMA-376 ST_LineEndType value 'oval'.",
+      "Filled square.",
+      "Filled diamond. Corresponds to ECMA-376 ST_LineEndType value 'diamond'.",
+      "Hollow arrow.",
+      "Hollow circle.",
+      "Hollow square.",
+      "Hollow diamond."
+     ],
+     "type": "string"
+    },
+    "startConnection": {
+     "$ref": "LineConnection",
+     "description": "The connection at the beginning of the line. If unset, there is no connection. Only lines with a Type indicating it is a \"connector\" can have a `start_connection`."
+    },
+    "weight": {
+     "$ref": "Dimension",
+     "description": "The thickness of the line."
+    }
+   },
+   "type": "object"
+  },
+  "Link": {
+   "description": "A hypertext link.",
+   "id": "Link",
+   "properties": {
+    "pageObjectId": {
+     "description": "If set, indicates this is a link to the specific page in this presentation with this ID. A page with this ID may not exist.",
+     "type": "string"
+    },
+    "relativeLink": {
+     "description": "If set, indicates this is a link to a slide in this presentation, addressed by its position.",
+     "enum": [
+      "RELATIVE_SLIDE_LINK_UNSPECIFIED",
+      "NEXT_SLIDE",
+      "PREVIOUS_SLIDE",
+      "FIRST_SLIDE",
+      "LAST_SLIDE"
+     ],
+     "enumDescriptions": [
+      "An unspecified relative slide link.",
+      "A link to the next slide.",
+      "A link to the previous slide.",
+      "A link to the first slide in the presentation.",
+      "A link to the last slide in the presentation."
+     ],
+     "type": "string"
+    },
+    "slideIndex": {
+     "description": "If set, indicates this is a link to the slide at this zero-based index in the presentation. There may not be a slide at this index.",
+     "format": "int32",
+     "type": "integer"
+    },
+    "url": {
+     "description": "If set, indicates this is a link to the external web page at this URL.",
+     "type": "string"
+    }
+   },
+   "type": "object"
+  },
+  "OpaqueColor": {
+   "description": "A themeable solid color value.",
+   "id": "OpaqueColor",
+   "properties": {
+    "rgbColor": {
+     "$ref": "RgbColor",
+     "description": "An opaque RGB color."
+    },
+    "themeColor": {
+     "description": "An opaque theme color.",
+     "enum": [
+      "THEME_COLOR_TYPE_UNSPECIFIED",
+      "DARK1",
+      "LIGHT1",
+      "DARK2",
+      "LIGHT2",
+      "ACCENT1",
+      "ACCENT2",
+      "ACCENT3",
+      "ACCENT4",
+      "ACCENT5",
+      "ACCENT6",
+      "HYPERLINK",
+      "FOLLOWED_HYPERLINK",
+      "TEXT1",
+      "BACKGROUND1",
+      "TEXT2",
+      "BACKGROUND2"
+     ],
+     "enumDescriptions": [
+      "Unspecified theme color. This value should not be used.",
+      "Represents the first dark color.",
+      "Represents the first light color.",
+      "Represents the second dark color.",
+      "Represents the second light color.",
+      "Represents the first accent color.",
+      "Represents the second accent color.",
+      "Represents the third accent color.",
+      "Represents the fourth accent color.",
+      "Represents the fifth accent color.",
+      "Represents the sixth accent color.",
+      "Represents the color to use for hyperlinks.",
+      "Represents the color to use for visited hyperlinks.",
+      "Represents the first text color.",
+      "Represents the first background color.",
+      "Represents the second text color.",
+      "Represents the second background color."
+     ],
+     "type": "string"
+    }
+   },
+   "type": "object"
+  },
+  "OptionalColor": {
+   "description": "A color that can either be fully opaque or fully transparent.",
+   "id": "OptionalColor",
+   "properties": {
+    "opaqueColor": {
+     "$ref": "OpaqueColor",
+     "description": "If set, this will be used as an opaque color. If unset, this represents a transparent color."
+    }
+   },
+   "type": "object"
+  },
+  "Outline": {
+   "description": "The outline of a PageElement. If these fields are unset, they may be inherited from a parent placeholder if it exists. If there is no parent, the fields will default to the value used for new page elements created in the Slides editor, which may depend on the page element kind.",
+   "id": "Outline",
+   "properties": {
+    "dashStyle": {
+     "description": "The dash style of the outline.",
+     "enum": [
+      "DASH_STYLE_UNSPECIFIED",
+      "SOLID",
+      "DOT",
+      "DASH",
+      "DASH_DOT",
+      "LONG_DASH",
+      "LONG_DASH_DOT"
+     ],
+     "enumDescriptions": [
+      "Unspecified dash style.",
+      "Solid line. Corresponds to ECMA-376 ST_PresetLineDashVal value 'solid'. This is the default dash style.",
+      "Dotted line. Corresponds to ECMA-376 ST_PresetLineDashVal value 'dot'.",
+      "Dashed line. Corresponds to ECMA-376 ST_PresetLineDashVal value 'dash'.",
+      "Alternating dashes and dots. Corresponds to ECMA-376 ST_PresetLineDashVal value 'dashDot'.",
+      "Line with large dashes. Corresponds to ECMA-376 ST_PresetLineDashVal value 'lgDash'.",
+      "Alternating large dashes and dots. Corresponds to ECMA-376 ST_PresetLineDashVal value 'lgDashDot'."
+     ],
+     "type": "string"
+    },
+    "outlineFill": {
+     "$ref": "OutlineFill",
+     "description": "The fill of the outline."
+    },
+    "propertyState": {
+     "description": "The outline property state. Updating the outline on a page element will implicitly update this field to `RENDERED`, unless another value is specified in the same request. To have no outline on a page element, set this field to `NOT_RENDERED`. In this case, any other outline fields set in the same request will be ignored.",
+     "enum": [
+      "RENDERED",
+      "NOT_RENDERED",
+      "INHERIT"
+     ],
+     "enumDescriptions": [
+      "If a property's state is RENDERED, then the element has the corresponding property when rendered on a page. If the element is a placeholder shape as determined by the placeholder field, and it inherits from a placeholder shape, the corresponding field may be unset, meaning that the property value is inherited from a parent placeholder. If the element does not inherit, then the field will contain the rendered value. This is the default value.",
+      "If a property's state is NOT_RENDERED, then the element does not have the corresponding property when rendered on a page. However, the field may still be set so it can be inherited by child shapes. To remove a property from a rendered element, set its property_state to NOT_RENDERED.",
+      "If a property's state is INHERIT, then the property state uses the value of corresponding `property_state` field on the parent shape. Elements that do not inherit will never have an INHERIT property state."
+     ],
+     "type": "string"
+    },
+    "weight": {
+     "$ref": "Dimension",
+     "description": "The thickness of the outline."
+    }
+   },
+   "type": "object"
+  },
+  "OutlineFill": {
+   "description": "The fill of the outline.",
+   "id": "OutlineFill",
+   "properties": {
+    "solidFill": {
+     "$ref": "SolidFill",
+     "description": "Solid color fill."
+    }
+   },
+   "type": "object"
+  },
+  "PageElementProperties": {
+   "description": "Common properties for a page element. Note: When you initially create a PageElement, the API may modify the values of both `size` and `transform`, but the visual size will be unchanged.",
+   "id": "PageElementProperties",
+   "properties": {
+    "pageObjectId": {
+     "description": "The object ID of the page where the element is located.",
+     "type": "string"
+    },
+    "size": {
+     "$ref": "Size",
+     "description": "The size of the element."
+    },
+    "transform": {
+     "$ref": "AffineTransform",
+     "description": "The transform for the element."
+    }
+   },
+   "type": "object"
+  },
+  "ParagraphStyle": {
+   "description": "Styles that apply to a whole paragraph. If this text is contained in a shape with a parent placeholder, then these paragraph styles may be inherited from the parent. Which paragraph styles are inherited depend on the nesting level of lists: * A paragraph not in a list will inherit its paragraph style from the paragraph at the 0 nesting level of the list inside the parent placeholder. * A paragraph in a list will inherit its paragraph style from the paragraph at its corresponding nesting level of the list inside the parent placeholder. Inherited paragraph styles are represented as unset fields in this message.",
+   "id": "ParagraphStyle",
+   "properties": {
+    "alignment": {
+     "description": "The text alignment for this paragraph.",
+     "enum": [
+      "ALIGNMENT_UNSPECIFIED",
+      "START",
+      "CENTER",
+      "END",
+      "JUSTIFIED"
+     ],
+     "enumDescriptions": [
+      "The paragraph alignment is inherited from the parent.",
+      "The paragraph is aligned to the start of the line. Left-aligned for LTR text, right-aligned otherwise.",
+      "The paragraph is centered.",
+      "The paragraph is aligned to the end of the line. Right-aligned for LTR text, left-aligned otherwise.",
+      "The paragraph is justified."
+     ],
+     "type": "string"
+    },
+    "direction": {
+     "description": "The text direction of this paragraph. If unset, the value defaults to LEFT_TO_RIGHT since text direction is not inherited.",
+     "enum": [
+      "TEXT_DIRECTION_UNSPECIFIED",
+      "LEFT_TO_RIGHT",
+      "RIGHT_TO_LEFT"
+     ],
+     "enumDescriptions": [
+      "The text direction is inherited from the parent.",
+      "The text goes from left to right.",
+      "The text goes from right to left."
+     ],
+     "type": "string"
+    },
+    "indentEnd": {
+     "$ref": "Dimension",
+     "description": "The amount indentation for the paragraph on the side that corresponds to the end of the text, based on the current text direction. If unset, the value is inherited from the parent."
+    },
+    "indentFirstLine": {
+     "$ref": "Dimension",
+     "description": "The amount of indentation for the start of the first line of the paragraph. If unset, the value is inherited from the parent."
+    },
+    "indentStart": {
+     "$ref": "Dimension",
+     "description": "The amount indentation for the paragraph on the side that corresponds to the start of the text, based on the current text direction. If unset, the value is inherited from the parent."
+    },
+    "lineSpacing": {
+     "description": "The amount of space between lines, as a percentage of normal, where normal is represented as 100.0. If unset, the value is inherited from the parent.",
+     "format": "float",
+     "type": "number"
+    },
+    "spaceAbove": {
+     "$ref": "Dimension",
+     "description": "The amount of extra space above the paragraph. If unset, the value is inherited from the parent."
+    },
+    "spaceBelow": {
+     "$ref": "Dimension",
+     "description": "The amount of extra space below the paragraph. If unset, the value is inherited from the parent."
+    },
+    "spacingMode": {
+     "description": "The spacing mode for the paragraph.",
+     "enum": [
+      "SPACING_MODE_UNSPECIFIED",
+      "NEVER_COLLAPSE",
+      "COLLAPSE_LISTS"
+     ],
+     "enumDescriptions": [
+      "The spacing mode is inherited from the parent.",
+      "Paragraph spacing is always rendered.",
+      "Paragraph spacing is skipped between list elements."
+     ],
+     "type": "string"
+    }
+   },
+   "type": "object"
+  },
+  "Placeholder": {
+   "description": "The placeholder information that uniquely identifies a placeholder shape.",
+   "id": "Placeholder",
+   "properties": {
+    "index": {
+     "description": "The index of the placeholder. If the same placeholder types are present in the same page, they would have different index values.",
+     "format": "int32",
+     "type": "integer"
+    },
+    "parentObjectId": {
+     "description": "The object ID of this shape's parent placeholder. If unset, the parent placeholder shape does not exist, so the shape does not inherit properties from any other shape.",
+     "type": "string"
+    },
+    "type": {
+     "description": "The type of the placeholder.",
+     "enum": [
+      "NONE",
+      "BODY",
+      "CHART",
+      "CLIP_ART",
+      "CENTERED_TITLE",
+      "DIAGRAM",
+      "DATE_AND_TIME",
+      "FOOTER",
+      "HEADER",
+      "MEDIA",
+      "OBJECT",
+      "PICTURE",
+      "SLIDE_NUMBER",
+      "SUBTITLE",
+      "TABLE",
+      "TITLE",
+      "SLIDE_IMAGE"
+     ],
+     "enumDescriptions": [
+      "Default value, signifies it is not a placeholder.",
+      "Body text.",
+      "Chart or graph.",
+      "Clip art image.",
+      "Title centered.",
+      "Diagram.",
+      "Date and time.",
+      "Footer text.",
+      "Header text.",
+      "Multimedia.",
+      "Any content type.",
+      "Picture.",
+      "Number of a slide.",
+      "Subtitle.",
+      "Table.",
+      "Slide title.",
+      "Slide image."
+     ],
+     "type": "string"
+    }
+   },
+   "type": "object"
+  },
+  "Range": {
+   "description": "Specifies a contiguous range of an indexed collection, such as characters in text.",
+   "id": "Range",
+   "properties": {
+    "endIndex": {
+     "description": "The optional zero-based index of the end of the collection. Required for `FIXED_RANGE` ranges.",
+     "format": "int32",
+     "type": "integer"
+    },
+    "startIndex": {
+     "description": "The optional zero-based index of the beginning of the collection. Required for `FIXED_RANGE` and `FROM_START_INDEX` ranges.",
+     "format": "int32",
+     "type": "integer"
+    },
+    "type": {
+     "description": "The type of range.",
+     "enum": [
+      "RANGE_TYPE_UNSPECIFIED",
+      "FIXED_RANGE",
+      "FROM_START_INDEX",
+      "ALL"
+     ],
+     "enumDescriptions": [
+      "Unspecified range type. This value must not be used.",
+      "A fixed range. Both the `start_index` and `end_index` must be specified.",
+      "Starts the range at `start_index` and continues until the end of the collection. The `end_index` must not be specified.",
+      "Sets the range to be the whole length of the collection. Both the `start_index` and the `end_index` must not be specified."
+     ],
+     "type": "string"
+    }
+   },
+   "type": "object"
+  },
+  "RerouteLineRequest": {
+   "description": "Reroutes a line such that it's connected at the two closest connection sites on the connected page elements.",
+   "id": "RerouteLineRequest",
+   "properties": {
+    "objectId": {
+     "description": "The object ID of the line to reroute. Only a line with a category indicating it is a \"connector\" can be rerouted. The start and end connections of the line must be on different page elements.",
+     "type": "string"
+    }
+   },
+   "type": "object"
+  },
+  "RgbColor": {
+   "description": "An RGB color.",
+   "id": "RgbColor",
+   "properties": {
+    "blue": {
+     "description": "The blue component of the color, from 0.0 to 1.0.",
+     "format": "float",
+     "type": "number"
+    },
+    "green": {
+     "description": "The green component of the color, from 0.0 to 1.0.",
+     "format": "float",
+     "type": "number"
+    },
+    "red": {
+     "description": "The red component of the color, from 0.0 to 1.0.",
+     "format": "float",
+     "type": "number"
+    }
+   },
+   "type": "object"
+  },
+  "Shadow": {
+   "description": "The shadow properties of a page element. If these fields are unset, they may be inherited from a parent placeholder if it exists. If there is no parent, the fields will default to the value used for new page elements created in the Slides editor, which may depend on the page element kind.",
+   "id": "Shadow",
+   "properties": {
+    "alignment": {
+     "description": "The alignment point of the shadow, that sets the origin for translate, scale and skew of the shadow. This property is read-only.",
+     "enum": [
+      "RECTANGLE_POSITION_UNSPECIFIED",
+      "TOP_LEFT",
+      "TOP_CENTER",
+      "TOP_RIGHT",
+      "LEFT_CENTER",
+      "CENTER",
+      "RIGHT_CENTER",
+      "BOTTOM_LEFT",
+      "BOTTOM_CENTER",
+      "BOTTOM_RIGHT"
+     ],
+     "enumDescriptions": [
+      "Unspecified.",
+      "Top left.",
+      "Top center.",
+      "Top right.",
+      "Left center.",
+      "Center.",
+      "Right center.",
+      "Bottom left.",
+      "Bottom center.",
+      "Bottom right."
+     ],
+     "type": "string"
+    },
+    "alpha": {
+     "description": "The alpha of the shadow's color, from 0.0 to 1.0.",
+     "format": "float",
+     "type": "number"
+    },
+    "blurRadius": {
+     "$ref": "Dimension",
+     "description": "The radius of the shadow blur. The larger the radius, the more diffuse the shadow becomes."
+    },
+    "color": {
+     "$ref": "OpaqueColor",
+     "description": "The shadow color value."
+    },
+    "propertyState": {
+     "description": "The shadow property state. Updating the shadow on a page element will implicitly update this field to `RENDERED`, unless another value is specified in the same request. To have no shadow on a page element, set this field to `NOT_RENDERED`. In this case, any other shadow fields set in the same request will be ignored.",
+     "enum": [
+      "RENDERED",
+      "NOT_RENDERED",
+      "INHERIT"
+     ],
+     "enumDescriptions": [
+      "If a property's state is RENDERED, then the element has the corresponding property when rendered on a page. If the element is a placeholder shape as determined by the placeholder field, and it inherits from a placeholder shape, the corresponding field may be unset, meaning that the property value is inherited from a parent placeholder. If the element does not inherit, then the field will contain the rendered value. This is the default value.",
+      "If a property's state is NOT_RENDERED, then the element does not have the corresponding property when rendered on a page. However, the field may still be set so it can be inherited by child shapes. To remove a property from a rendered element, set its property_state to NOT_RENDERED.",
+      "If a property's state is INHERIT, then the property state uses the value of corresponding `property_state` field on the parent shape. Elements that do not inherit will never have an INHERIT property state."
+     ],
+     "type": "string"
+    },
+    "rotateWithShape": {
+     "description": "Whether the shadow should rotate with the shape. This property is read-only.",
+     "type": "boolean"
+    },
+    "transform": {
+     "$ref": "AffineTransform",
+     "description": "Transform that encodes the translate, scale, and skew of the shadow, relative to the alignment position."
+    },
+    "type": {
+     "description": "The type of the shadow. This property is read-only.",
+     "enum": [
+      "SHADOW_TYPE_UNSPECIFIED",
+      "OUTER"
+     ],
+     "enumDescriptions": [
+      "Unspecified shadow type.",
+      "Outer shadow."
+     ],
+     "type": "string"
+    }
+   },
+   "type": "object"
+  },
+  "ShapeBackgroundFill": {
+   "description": "The shape background fill.",
+   "id": "ShapeBackgroundFill",
+   "properties": {
+    "propertyState": {
+     "description": "The background fill property state. Updating the fill on a shape will implicitly update this field to `RENDERED`, unless another value is specified in the same request. To have no fill on a shape, set this field to `NOT_RENDERED`. In this case, any other fill fields set in the same request will be ignored.",
+     "enum": [
+      "RENDERED",
+      "NOT_RENDERED",
+      "INHERIT"
+     ],
+     "enumDescriptions": [
+      "If a property's state is RENDERED, then the element has the corresponding property when rendered on a page. If the element is a placeholder shape as determined by the placeholder field, and it inherits from a placeholder shape, the corresponding field may be unset, meaning that the property value is inherited from a parent placeholder. If the element does not inherit, then the field will contain the rendered value. This is the default value.",
+      "If a property's state is NOT_RENDERED, then the element does not have the corresponding property when rendered on a page. However, the field may still be set so it can be inherited by child shapes. To remove a property from a rendered element, set its property_state to NOT_RENDERED.",
+      "If a property's state is INHERIT, then the property state uses the value of corresponding `property_state` field on the parent shape. Elements that do not inherit will never have an INHERIT property state."
+     ],
+     "type": "string"
+    },
+    "solidFill": {
+     "$ref": "SolidFill",
+     "description": "Solid color fill."
+    }
+   },
+   "type": "object"
+  },
+  "ShapeProperties": {
+   "description": "The properties of a Shape. If the shape is a placeholder shape as determined by the placeholder field, then these properties may be inherited from a parent placeholder shape. Determining the rendered value of the property depends on the corresponding property_state field value. Any text autofit settings on the shape are automatically deactivated by requests that can impact how text fits in the shape.",
+   "id": "ShapeProperties",
+   "properties": {
+    "autofit": {
+     "$ref": "Autofit",
+     "description": "The autofit properties of the shape. This property is only set for shapes that allow text."
+    },
+    "contentAlignment": {
+     "description": "The alignment of the content in the shape. If unspecified, the alignment is inherited from a parent placeholder if it exists. If the shape has no parent, the default alignment matches the alignment for new shapes created in the Slides editor.",
+     "enum": [
+      "CONTENT_ALIGNMENT_UNSPECIFIED",
+      "CONTENT_ALIGNMENT_UNSUPPORTED",
+      "TOP",
+      "MIDDLE",
+      "BOTTOM"
+     ],
+     "enumDescriptions": [
+      "An unspecified content alignment. The content alignment is inherited from the parent if it exists.",
+      "An unsupported content alignment.",
+      "An alignment that aligns the content to the top of the content holder. Corresponds to ECMA-376 ST_TextAnchoringType 't'.",
+      "An alignment that aligns the content to the middle of the content holder. Corresponds to ECMA-376 ST_TextAnchoringType 'ctr'.",
+      "An alignment that aligns the content to the bottom of the content holder. Corresponds to ECMA-376 ST_TextAnchoringType 'b'."
+     ],
+     "type": "string"
+    },
+    "link": {
+     "$ref": "Link",
+     "description": "The hyperlink destination of the shape. If unset, there is no link. Links are not inherited from parent placeholders."
+    },
+    "outline": {
+     "$ref": "Outline",
+     "description": "The outline of the shape. If unset, the outline is inherited from a parent placeholder if it exists. If the shape has no parent, then the default outline depends on the shape type, matching the defaults for new shapes created in the Slides editor."
+    },
+    "shadow": {
+     "$ref": "Shadow",
+     "description": "The shadow properties of the shape. If unset, the shadow is inherited from a parent placeholder if it exists. If the shape has no parent, then the default shadow matches the defaults for new shapes created in the Slides editor. This property is read-only."
+    },
+    "shapeBackgroundFill": {
+     "$ref": "ShapeBackgroundFill",
+     "description": "The background fill of the shape. If unset, the background fill is inherited from a parent placeholder if it exists. If the shape has no parent, then the default background fill depends on the shape type, matching the defaults for new shapes created in the Slides editor."
+    }
+   },
+   "type": "object"
+  },
+  "Size": {
+   "description": "A width and height.",
+   "id": "Size",
+   "properties": {
+    "height": {
+     "$ref": "Dimension",
+     "description": "The height of the object."
+    },
+    "width": {
+     "$ref": "Dimension",
+     "description": "The width of the object."
+    }
+   },
+   "type": "object"
+  },
+  "SolidFill": {
+   "description": "A solid color fill. The page or page element is filled entirely with the specified color value. If any field is unset, its value may be inherited from a parent placeholder if it exists.",
+   "id": "SolidFill",
+   "properties": {
+    "alpha": {
+     "description": "The fraction of this `color` that should be applied to the pixel. That is, the final pixel color is defined by the equation: pixel color = alpha * (color) + (1.0 - alpha) * (background color) This means that a value of 1.0 corresponds to a solid color, whereas a value of 0.0 corresponds to a completely transparent color.",
+     "format": "float",
+     "type": "number"
+    },
+    "color": {
+     "$ref": "OpaqueColor",
+     "description": "The color value of the solid fill."
+    }
+   },
+   "type": "object"
+  },
+  "TableCellLocation": {
+   "description": "A location of a single table cell within a table.",
+   "id": "TableCellLocation",
+   "properties": {
+    "columnIndex": {
+     "description": "The 0-based column index.",
+     "format": "int32",
+     "type": "integer"
+    },
+    "rowIndex": {
+     "description": "The 0-based row index.",
+     "format": "int32",
+     "type": "integer"
+    }
+   },
+   "type": "object"
+  },
+  "TextStyle": {
+   "description": "Represents the styling that can be applied to a TextRun. If this text is contained in a shape with a parent placeholder, then these text styles may be inherited from the parent. Which text styles are inherited depend on the nesting level of lists: * A text run in a paragraph that is not in a list will inherit its text style from the the newline character in the paragraph at the 0 nesting level of the list inside the parent placeholder. * A text run in a paragraph that is in a list will inherit its text style from the newline character in the paragraph at its corresponding nesting level of the list inside the parent placeholder. Inherited text styles are represented as unset fields in this message. If text is contained in a shape without a parent placeholder, unsetting these fields will revert the style to a value matching the defaults in the Slides editor.",
+   "id": "TextStyle",
+   "properties": {
+    "backgroundColor": {
+     "$ref": "OptionalColor",
+     "description": "The background color of the text. If set, the color is either opaque or transparent, depending on if the `opaque_color` field in it is set."
+    },
+    "baselineOffset": {
+     "description": "The text's vertical offset from its normal position. Text with `SUPERSCRIPT` or `SUBSCRIPT` baseline offsets is automatically rendered in a smaller font size, computed based on the `font_size` field. The `font_size` itself is not affected by changes in this field.",
+     "enum": [
+      "BASELINE_OFFSET_UNSPECIFIED",
+      "NONE",
+      "SUPERSCRIPT",
+      "SUBSCRIPT"
+     ],
+     "enumDescriptions": [
+      "The text's baseline offset is inherited from the parent.",
+      "The text is not vertically offset.",
+      "The text is vertically offset upwards (superscript).",
+      "The text is vertically offset downwards (subscript)."
+     ],
+     "type": "string"
+    },
+    "bold": {
+     "description": "Whether or not the text is rendered as bold.",
+     "type": "boolean"
+    },
+    "fontFamily": {
+     "description": "The font family of the text. The font family can be any font from the Font menu in Slides or from [Google Fonts] (https://fonts.google.com/). If the font name is unrecognized, the text is rendered in `Arial`. Some fonts can affect the weight of the text. If an update request specifies values for both `font_family` and `bold`, the explicitly-set `bold` value is used.",
+     "type": "string"
+    },
+    "fontSize": {
+     "$ref": "Dimension",
+     "description": "The size of the text's font. When read, the `font_size` will specified in points."
+    },
+    "foregroundColor": {
+     "$ref": "OptionalColor",
+     "description": "The color of the text itself. If set, the color is either opaque or transparent, depending on if the `opaque_color` field in it is set."
+    },
+    "italic": {
+     "description": "Whether or not the text is italicized.",
+     "type": "boolean"
+    },
+    "link": {
+     "$ref": "Link",
+     "description": "The hyperlink destination of the text. If unset, there is no link. Links are not inherited from parent text. Changing the link in an update request causes some other changes to the text style of the range: * When setting a link, the text foreground color will be set to ThemeColorType.HYPERLINK and the text will be underlined. If these fields are modified in the same request, those values will be used instead of the link defaults. * Setting a link on a text range that overlaps with an existing link will also update the existing link to point to the new URL. * Links are not settable on newline characters. As a result, setting a link on a text range that crosses a paragraph boundary, such as `\"ABC\\n123\"`, will separate the newline character(s) into their own text runs. The link will be applied separately to the runs before and after the newline. * Removing a link will update the text style of the range to match the style of the preceding text (or the default text styles if the preceding text is another link) unless different styles are being set in the same request."
+    },
+    "smallCaps": {
+     "description": "Whether or not the text is in small capital letters.",
+     "type": "boolean"
+    },
+    "strikethrough": {
+     "description": "Whether or not the text is struck through.",
+     "type": "boolean"
+    },
+    "underline": {
+     "description": "Whether or not the text is underlined.",
+     "type": "boolean"
+    },
+    "weightedFontFamily": {
+     "$ref": "WeightedFontFamily",
+     "description": "The font family and rendered weight of the text. This field is an extension of `font_family` meant to support explicit font weights without breaking backwards compatibility. As such, when reading the style of a range of text, the value of `weighted_font_family#font_family` will always be equal to that of `font_family`. However, when writing, if both fields are included in the field mask (either explicitly or through the wildcard `\"*\"`), their values are reconciled as follows: * If `font_family` is set and `weighted_font_family` is not, the value of `font_family` is applied with weight `400` (\"normal\"). * If both fields are set, the value of `font_family` must match that of `weighted_font_family#font_family`. If so, the font family and weight of `weighted_font_family` is applied. Otherwise, a 400 bad request error is returned. * If `weighted_font_family` is set and `font_family` is not, the font family and weight of `weighted_font_family` is applied. * If neither field is set, the font family and weight of the text inherit from the parent. Note that these properties cannot inherit separately from each other. If an update request specifies values for both `weighted_font_family` and `bold`, the `weighted_font_family` is applied first, then `bold`. If `weighted_font_family#weight` is not set, it defaults to `400`. If `weighted_font_family` is set, then `weighted_font_family#font_family` must also be set with a non-empty value. Otherwise, a 400 bad request error is returned."
+    }
+   },
+   "type": "object"
+  },
+  "UpdateLinePropertiesRequest": {
+   "description": "Updates the properties of a Line.",
+   "id": "UpdateLinePropertiesRequest",
+   "properties": {
+    "fields": {
+     "description": "The fields that should be updated. At least one field must be specified. The root `lineProperties` is implied and should not be specified. A single `\"*\"` can be used as short-hand for listing every field. For example to update the line solid fill color, set `fields` to `\"lineFill.solidFill.color\"`. To reset a property to its default value, include its field name in the field mask but leave the field itself unset.",
+     "format": "google-fieldmask",
+     "type": "string"
+    },
+    "lineProperties": {
+     "$ref": "LineProperties",
+     "description": "The line properties to update."
+    },
+    "objectId": {
+     "description": "The object ID of the line the update is applied to.",
+     "type": "string"
+    }
+   },
+   "type": "object"
+  },
+  "UpdatePageElementAltTextRequest": {
+   "description": "Updates the alt text title and/or description of a page element.",
+   "id": "UpdatePageElementAltTextRequest",
+   "properties": {
+    "description": {
+     "description": "The updated alt text description of the page element. If unset the existing value will be maintained. The description is exposed to screen readers and other accessibility interfaces. Only use human readable values related to the content of the page element.",
+     "type": "string"
+    },
+    "objectId": {
+     "description": "The object ID of the page element the updates are applied to.",
+     "type": "string"
+    },
+    "title": {
+     "description": "The updated alt text title of the page element. If unset the existing value will be maintained. The title is exposed to screen readers and other accessibility interfaces. Only use human readable values related to the content of the page element.",
+     "type": "string"
+    }
+   },
+   "type": "object"
+  },
+  "UpdateParagraphStyleRequest": {
+   "description": "Updates the styling for all of the paragraphs within a Shape or Table that overlap with the given text index range.",
+   "id": "UpdateParagraphStyleRequest",
+   "properties": {
+    "cellLocation": {
+     "$ref": "TableCellLocation",
+     "description": "The location of the cell in the table containing the paragraph(s) to style. If `object_id` refers to a table, `cell_location` must have a value. Otherwise, it must not."
+    },
+    "fields": {
+     "description": "The fields that should be updated. At least one field must be specified. The root `style` is implied and should not be specified. A single `\"*\"` can be used as short-hand for listing every field. For example, to update the paragraph alignment, set `fields` to `\"alignment\"`. To reset a property to its default value, include its field name in the field mask but leave the field itself unset.",
+     "format": "google-fieldmask",
+     "type": "string"
+    },
+    "objectId": {
+     "description": "The object ID of the shape or table with the text to be styled.",
+     "type": "string"
+    },
+    "style": {
+     "$ref": "ParagraphStyle",
+     "description": "The paragraph's style."
+    },
+    "textRange": {
+     "$ref": "Range",
+     "description": "The range of text containing the paragraph(s) to style."
+    }
+   },
+   "type": "object"
+  },
+  "UpdateShapePropertiesRequest": {
+   "description": "Update the properties of a Shape.",
+   "id": "UpdateShapePropertiesRequest",
+   "properties": {
+    "fields": {
+     "description": "The fields that should be updated. At least one field must be specified. The root `shapeProperties` is implied and should not be specified. A single `\"*\"` can be used as short-hand for listing every field. For example to update the shape background solid fill color, set `fields` to `\"shapeBackgroundFill.solidFill.color\"`. To reset a property to its default value, include its field name in the field mask but leave the field itself unset.",
+     "format": "google-fieldmask",
+     "type": "string"
+    },
+    "objectId": {
+     "description": "The object ID of the shape the updates are applied to.",
+     "type": "string"
+    },
+    "shapeProperties": {
+     "$ref": "ShapeProperties",
+     "description": "The shape properties to update."
+    }
+   },
+   "type": "object"
+  },
+  "UpdateTextStyleRequest": {
+   "description": "Update the styling of text in a Shape or Table.",
+   "id": "UpdateTextStyleRequest",
+   "properties": {
+    "cellLocation": {
+     "$ref": "TableCellLocation",
+     "description": "The location of the cell in the table containing the text to style. If `object_id` refers to a table, `cell_location` must have a value. Otherwise, it must not."
+    },
+    "fields": {
+     "description": "The fields that should be updated. At least one field must be specified. The root `style` is implied and should not be specified. A single `\"*\"` can be used as short-hand for listing every field. For example, to update the text style to bold, set `fields` to `\"bold\"`. To reset a property to its default value, include its field name in the field mask but leave the field itself unset.",
+     "format": "google-fieldmask",
+     "type": "string"
+    },
+    "objectId": {
+     "description": "The object ID of the shape or table with the text to be styled.",
+     "type": "string"
+    },
+    "style": {
+     "$ref": "TextStyle",
+     "description": "The style(s) to set on the text. If the value for a particular style matches that of the parent, that style will be set to inherit. Certain text style changes may cause other changes meant to mirror the behavior of the Slides editor. See the documentation of TextStyle for more information."
+    },
+    "textRange": {
+     "$ref": "Range",
+     "description": "The range of text to style. The range may be extended to include adjacent newlines. If the range fully contains a paragraph belonging to a list, the paragraph's bullet is also updated with the matching text style."
+    }
+   },
+   "type": "object"
+  },
+  "WeightedFontFamily": {
+   "description": "Represents a font family and weight used to style a TextRun.",
+   "id": "WeightedFontFamily",
+   "properties": {
+    "fontFamily": {
+     "description": "The font family of the text. The font family can be any font from the Font menu in Slides or from [Google Fonts] (https://fonts.google.com/). If the font name is unrecognized, the text is rendered in `Arial`.",
+     "type": "string"
+    },
+    "weight": {
+     "description": "The rendered weight of the text. This field can have any value that is a multiple of `100` between `100` and `900`, inclusive. This range corresponds to the numerical values described in the CSS 2.1 Specification, [section 15.6](https://www.w3.org/TR/CSS21/fonts.html#font-boldness), with non-numerical values disallowed. Weights greater than or equal to `700` are considered bold, and weights less than `700`are not bold. The default value is `400` (\"normal\").",
+     "format": "int32",
+     "type": "integer"
+    }
+   },
+   "type": "object"
+  }
+ },
+ "source": "https://slides.googleapis.com/$discovery/rest?version=v1"
+}

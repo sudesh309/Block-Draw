@@ -3,7 +3,7 @@ import type { Capability } from "../kernel/settings";
 import { parseDrawing, serializeDrawing } from "../model/file";
 import type { DrawingFile } from "../model/types";
 import type { BlockDrawView } from "./BlockDrawView";
-import { copyJson, copyMermaid, exportGoogleSheets, exportGraphFile, exportOntologyFile, exportJsonFile, exportPngFile, exportSvgFile, exportXlsxFile, type ExportContext } from "./exports";
+import { copyJson, copyMermaid, exportGoogleSheets, exportGoogleSlides, exportGraphFile, exportOntologyFile, exportJsonFile, exportPngFile, exportSvgFile, exportXlsxFile, type ExportContext } from "./exports";
 
 export interface ExportJob {
 	file: TFile;
@@ -48,6 +48,21 @@ async function toGoogleSheets(ctx: ExportContext, { file, drawing, view }: Expor
 	}
 }
 
+const GOOGLE_SLIDES_HOSTS: readonly Capability[] = ["net:slides.googleapis.com", "net:oauth2.googleapis.com", "net:script.google.com"];
+
+async function toGoogleSlides(ctx: ExportContext, { file, drawing, view, frameId }: ExportJob, forceNew: boolean): Promise<void> {
+	const info = await exportGoogleSlides(ctx, file, drawing, { frameId, forceNew });
+	if (!info) return; // one frame: a new presentation, not remembered
+	if (view) {
+		view.updateMeta((m) => ({ ...m, exports: { ...m.exports, googleSlides: info } }));
+	} else {
+		await ctx.app.vault.process(file, (text) => {
+			const d = parseDrawing(text);
+			return serializeDrawing({ ...d, exports: { ...d.exports, googleSlides: info } });
+		});
+	}
+}
+
 /**
  * The EXPORTERS table: every way a drawing leaves Block Draw. The export menu, the file explorer's
  * menu, the command palette and the network allow-list all come from these rows; their order is
@@ -69,6 +84,23 @@ export const EXPORTERS = {
 		menus: [],
 		needs: GOOGLE_SHEETS_HOSTS,
 		run: (ctx, job) => toGoogleSheets(ctx, job, true),
+	},
+	gslides: {
+		label: "Export to Google Slides",
+		frameLabel: (title) => `Export frame “${title}” to Google Slides`,
+		icon: "presentation",
+		command: { id: "export-google-slides", name: "Export to Google Slides (selected frame or every frame)" },
+		menus: ["view", "file"],
+		needs: GOOGLE_SLIDES_HOSTS,
+		run: (ctx, job) => toGoogleSlides(ctx, job, false),
+	},
+	"gslides-new": {
+		label: "Export to a new Google Slides presentation",
+		icon: "presentation",
+		command: { id: "export-google-slides-new", name: "Export to a new Google Slides presentation" },
+		menus: [],
+		needs: GOOGLE_SLIDES_HOSTS,
+		run: (ctx, job) => toGoogleSlides(ctx, job, true),
 	},
 	xlsx: {
 		label: "Export Excel workbook (.xlsx)",

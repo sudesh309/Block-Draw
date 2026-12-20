@@ -19,7 +19,7 @@ export default defineConfig([
 			"obsidianmd/ui/sentence-case": [
 				"warn",
 				{
-					brands: ["Google Sheets", "Google Cloud", "Google Fonts", "Google", "Apps Script", "Excel", "Block Draw", "OAuth", "Space", "Shift", "Alt"],
+					brands: ["Google Sheets", "Google Slides", "Google Cloud", "Google Fonts", "Google", "Apps Script", "Excel", "Block Draw", "OAuth", "Space", "Shift", "Alt"],
 					acronyms: ["JSON", "SVG", "PNG", "URL", "API", "ID"],
 					ignoreRegex: ["^https?://"],
 				},

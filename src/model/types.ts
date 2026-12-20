@@ -161,6 +161,14 @@ export interface GoogleSheetExportInfo {
 	sheetIds?: number[];
 }
 
+export interface GoogleSlidesExportInfo {
+	presentationId: string;
+	url: string;
+	exportedAt: string;
+	/** Slides created by the export; only these are replaced when exporting again. */
+	slideIds?: string[];
+}
+
 /** Everything in a `.blockdraw` file except its elements. */
 export interface DrawingMeta {
 	type: typeof FILE_FORMAT;
@@ -168,6 +176,7 @@ export interface DrawingMeta {
 	/** Where this drawing was last exported to; lets re-exports update in place. */
 	exports?: {
 		googleSheet?: GoogleSheetExportInfo;
+		googleSlides?: GoogleSlidesExportInfo;
 	};
 	/** Unknown keys from newer versions are preserved on save. */
 	[key: string]: unknown;
