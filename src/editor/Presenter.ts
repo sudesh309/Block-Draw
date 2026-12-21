@@ -1,24 +1,30 @@
 import { parseFrameLink } from "../model/links";
+import type { DependencyTrace } from "../model/graph";
 import { isBlock, isConnector, type Bounds } from "../model/types";
-import { frameTitleMetrics } from "../render/elements";
-import { contentBounds } from "../render/scene";
 import { clearEl, el } from "./dom";
 import type { Editor } from "./Editor";
+import { chainBounds, presentSlides, type Slide } from "./presentSlides";
+import { PresentStage } from "./presentStage";
+import { buildPresentGuide } from "./ui/presentGuide";
+import { fillPresentLegend } from "./ui/presentLegend";
 import { iconButton } from "./ui/controls";
 import type { Viewport } from "./types";
+import type { Insets } from "./viewport";
 
-interface Slide {
-	title: string;
-	/** The frame's description: speaker notes shown under the slide's title. */
-	notes: string;
-	frameId: string | null;
-	bounds: Bounds;
-}
+/** Space around a slide: the legend and the frame's title go above it, the notes and the control bar below. */
+const SLIDE_INSETS: Insets = { top: 96, right: 56, bottom: 84, left: 56 };
+const MAX_ZOOM = 3;
+/** A longer move takes longer, within limits that neither rush the audience nor keep it waiting. */
+const cameraTime = (length: number) => Math.min(1300, Math.max(600, length * 850));
+/** The controls and the pointer disappear after this long without use. */
+const IDLE_MS = 2500;
+/** Moving the mouse this close to the bottom edge brings the controls back. */
+const BAR_ZONE = 110;
 
 /**
  * Full-screen presentation: an overview slide, then one slide per frame in frame order.
  * The canvas becomes read-only, panels are hidden, a laser pointer follows the mouse and
- * clicking a block spotlights its dependencies.
+ * clicking a block spotlights its dependencies. What it adds to the drawn elements is in PresentStage.
  */
 export class Presenter {
 	private active = false;
@@ -35,12 +41,20 @@ export class Presenter {
 	private legendEl: HTMLDivElement | null = null;
 	private guideEl: HTMLDivElement | null = null;
 	private laserOn = true;
+	private legendKey = "";
 	private enteredFullscreen = false;
+	/** The camera left the slide to show a whole dependency chain. */
+	private away = false;
+	private barTimer = 0;
+	private laserTimer = 0;
+	private readonly stage: PresentStage;
 	/** Comments the presenter opened or closed by clicking; view-only, never saved to the drawing. */
 	private readonly commentOverrides = new Map<string, boolean>();
 	private readonly off: (() => void)[] = [];
 
-	constructor(private readonly ed: Editor) {}
+	constructor(private readonly ed: Editor) {
+		this.stage = new PresentStage(ed);
+	}
 
 	isActive(): boolean {
 		return this.active;
@@ -56,6 +70,11 @@ export class Presenter {
 		return this.commentOverrides.get(el.id) ?? el.commentOpen;
 	}
 
+	/** How much larger than in the editor a frame's title is drawn. */
+	frameTitleScale(id: string): number {
+		return this.active ? this.stage.titleScale(id) : 1;
+	}
+
 	/** Shows or hides a comment for the rest of the presentation without changing the drawing. */
 	toggleComment(id: string): void {
 		const el = this.ed.byId.get(id);
@@ -67,7 +86,7 @@ export class Presenter {
 	start(): void {
 		const ed = this.ed;
 		if (this.active) return;
-		this.slides = this.buildSlides();
+		this.slides = presentSlides(ed);
 		if (!this.slides.length) {
 			ed.host.notice("Add some blocks first — there is nothing to present yet.");
 			return;
@@ -84,7 +103,10 @@ export class Presenter {
 		if (this.laserOn) ed.root.classList.add("bd-laser-on");
 		this.buildChrome();
 		this.listen(ed.canvas, "pointerdown", (e) => this.onPointerDown(e as PointerEvent), true);
-		this.listen(ed.root, "pointermove", (e) => this.moveLaser(e as PointerEvent));
+		this.listen(ed.root, "pointermove", (e) => {
+			this.moveLaser(e as PointerEvent);
+			if (ed.root.getBoundingClientRect().bottom - (e as PointerEvent).clientY < BAR_ZONE) this.showBar();
+		});
 		this.listen(ed.root, "pointerleave", () => this.laser?.classList.remove("is-visible"));
 		this.listen(ed.doc, "fullscreenchange", () => {
 			if (this.enteredFullscreen && !ed.doc.fullscreenElement) this.stop();
@@ -93,7 +115,11 @@ export class Presenter {
 		this.listen(ed.win, "resize", () => this.refit());
 		this.startedAt = Date.now();
 		const clock = ed.win.setInterval(() => this.showCounter(), 1000);
-		this.off.push(() => ed.win.clearInterval(clock));
+		this.off.push(() => {
+			ed.win.clearInterval(clock);
+			ed.win.clearTimeout(this.barTimer);
+			ed.win.clearTimeout(this.laserTimer);
+		});
 		const req = ed.root.requestFullscreen?.bind(ed.root);
 		if (req) {
 			req()
@@ -104,6 +130,7 @@ export class Presenter {
 		}
 		ed.focus();
 		this.go(0, false);
+		this.showBar();
 	}
 
 	stop(): void {
@@ -113,8 +140,12 @@ export class Presenter {
 		for (const fn of this.off.splice(0)) fn();
 		for (const node of [this.bar, this.laser, this.legendEl, this.guideEl, this.notesEl]) node?.remove();
 		this.bar = this.laser = this.legendEl = this.guideEl = this.titleEl = this.counterEl = this.progressEl = this.notesEl = null;
+		this.legendKey = "";
 		this.commentOverrides.clear();
-		ed.root.classList.remove("bd-presenting", "bd-laser-on", "bd-stage-dark", "bd-blank", "bd-notes-off");
+		this.stage.clear();
+		this.away = false;
+		ed.view.stopAnimation();
+		ed.root.classList.remove("bd-presenting", "bd-bar-shown", "bd-away", "bd-laser-on", "bd-stage-dark", "bd-blank", "bd-notes-off");
 		ed.clearTrace();
 		if (this.enteredFullscreen && ed.doc.fullscreenElement === ed.root) void ed.doc.exitFullscreen().catch(() => undefined);
 		this.enteredFullscreen = false;
@@ -161,7 +192,7 @@ export class Presenter {
 				return true;
 			case "Escape":
 				if (this.guideEl?.classList.contains("is-open")) this.toggleGuide(false);
-				else if (this.ed.traceRootId) this.ed.clearTrace();
+				else if (this.ed.traceRootId) this.clearSpotlight();
 				else this.stop();
 				return true;
 			case "s":
@@ -173,10 +204,11 @@ export class Presenter {
 				if (!this.laserOn) this.laser?.classList.remove("is-visible");
 				return true;
 			case "t":
-				this.ed.clearTrace();
+				this.clearSpotlight();
 				return true;
 			case "n":
 				this.ed.root.classList.toggle("bd-notes-off");
+				if (!this.away) this.showSlide();
 				return true;
 			case "b":
 				this.ed.root.classList.toggle("bd-blank");
@@ -196,27 +228,6 @@ export class Presenter {
 
 	/* ------------------------------------------------------------------ */
 
-	private buildSlides(): Slide[] {
-		const ed = this.ed;
-		const slides: Slide[] = [];
-		const all = contentBounds(ed.elements);
-		const frames = ed.frames();
-		if (all && (frames.length !== 1 || ed.elements.some((e) => isBlock(e) && !e.frameId))) {
-			slides.push({ title: frames.length ? "Overview" : "Drawing", notes: "", frameId: null, bounds: all });
-		}
-		for (const f of frames) {
-			const t = frameTitleMetrics(f, 1);
-			const top = t.y - t.size;
-			slides.push({
-				title: f.title || "Frame",
-				notes: f.description.trim(),
-				frameId: f.id,
-				bounds: { x: f.x, y: top, width: f.width, height: f.y + f.height - top },
-			});
-		}
-		return slides;
-	}
-
 	private buildChrome(): void {
 		const ed = this.ed;
 		this.bar = el("div", "bd-present-bar", ed.root);
@@ -233,7 +244,7 @@ export class Presenter {
 		this.laser = el("div", "bd-laser", ed.root);
 		this.legendEl = el("div", "bd-present-legend", ed.root);
 		this.notesEl = el("div", "bd-present-notes", ed.root);
-		this.buildGuide();
+		this.guideEl = buildPresentGuide(ed.root, () => this.toggleGuide(false));
 	}
 
 	toggleGuide(force?: boolean): void {
@@ -242,90 +253,24 @@ export class Presenter {
 		this.guideEl.classList.toggle("is-open", open);
 	}
 
-	private buildGuide(): void {
-		this.guideEl = el("div", "bd-present-guide bd-panel", this.ed.root);
-		const head = el("div", "bd-panel-head", this.guideEl);
-		el("div", "bd-panel-title", head, "Presentation Guide");
-		iconButton(head, "close", "Close", () => this.toggleGuide(false));
-
-		const body = el("div", "bd-present-guide-body", this.guideEl);
-
-		el("div", "bd-guide-heading", body, "Block Spotlight (Click a block)");
-		const spotGrid = el("div", "bd-guide-spot-grid", body);
-		for (const [cls, label, desc] of [
-			["bd-legend-dot-focus", "Focus", "The selected block being analyzed"],
-			["bd-legend-dot-up", "Upstream", "Preceding blocks & inputs leading into this block"],
-			["bd-legend-dot-down", "Downstream", "Successor blocks & outputs depending on this block"],
-			["bd-legend-dot-dim", "Dimmed", "Elements outside this flow"],
-		]) {
-			const row = el("div", "bd-guide-row", spotGrid);
-			const dotWrap = el("span", "bd-guide-row-dot", row);
-			el("span", `bd-legend-dot ${cls}`, dotWrap);
-			el("strong", "bd-guide-label", row, label);
-			el("span", "bd-guide-desc", row, desc);
-		}
-
-		el("div", "bd-guide-heading", body, "Navigation & Shortcuts");
-		const navGrid = el("div", "bd-guide-nav-grid", body);
-		for (const [keys, action] of [
-			["→ / Space / Enter", "Next slide"],
-			["← / Backspace", "Previous slide"],
-			["Click a block", "Toggle spotlight on its flow"],
-			["Click a comment badge", "Show / hide that comment (the drawing is not changed)"],
-			["Click canvas / Esc", "Clear spotlight"],
-			["N", "Show / hide the notes (a frame's description)"],
-			["B", "Blank the screen"],
-			["S", "Toggle light / dark stage"],
-			["L", "Toggle laser pointer"],
-			["Esc", "Exit presentation"],
-		]) {
-			const row = el("div", "bd-guide-nav-row", navGrid);
-			el("span", "bd-guide-keys", row, keys);
-			el("span", "bd-guide-action", row, action);
-		}
-	}
-
+	/** Called after every render. */
 	update(): void {
 		if (!this.active) return;
-		this.updateLegend();
+		const trace = this.ed.currentTrace();
+		this.stage.apply(trace);
+		this.updateLegend(trace);
 	}
 
-	private updateLegend(): void {
+	private updateLegend(trace: DependencyTrace | null): void {
 		if (!this.legendEl) return;
-		const trace = this.ed.currentTrace();
-		if (!trace) {
-			this.legendEl.classList.remove("is-visible");
-			clearEl(this.legendEl);
-			return;
-		}
-		const root = this.ed.byId.get(trace.rootId);
-		const title = isBlock(root) && root.title.trim() ? root.title.trim().split("\n")[0] : "Block";
+		const root = trace ? this.ed.byId.get(trace.rootId) : null;
+		const key = trace && isBlock(root) ? [root.id, trace.upstream.size, trace.downstream.size].join() : "";
+		if (key === this.legendKey) return;
+		this.legendKey = key;
 		clearEl(this.legendEl);
-
-		const rootPill = el("span", "bd-legend-pill bd-legend-root", this.legendEl);
-		el("span", "bd-legend-dot bd-legend-dot-focus", rootPill);
-		el("span", "bd-legend-text", rootPill, `Focus: ${title}`);
-
-		const upPill = el("span", "bd-legend-pill bd-legend-up", this.legendEl);
-		el("span", "bd-legend-dot bd-legend-dot-up", upPill);
-		el("span", "bd-legend-text", upPill, `Upstream: ${trace.upstream.size}`);
-
-		const downPill = el("span", "bd-legend-pill bd-legend-down", this.legendEl);
-		el("span", "bd-legend-dot bd-legend-dot-down", downPill);
-		el("span", "bd-legend-text", downPill, `Downstream: ${trace.downstream.size}`);
-
-		const clearBtn = el("button", "bd-legend-clear", this.legendEl);
-		clearBtn.type = "button";
-		clearBtn.textContent = "✕";
-		clearBtn.title = "Clear spotlight (esc)";
-		clearBtn.setAttribute("aria-label", "Clear spotlight (esc)");
-		clearBtn.addEventListener("pointerdown", (e) => e.stopPropagation());
-		clearBtn.addEventListener("click", (e) => {
-			e.stopPropagation();
-			this.ed.clearTrace();
-		});
-
-		this.legendEl.classList.add("is-visible");
+		this.legendEl.classList.toggle("is-visible", !!key);
+		if (!trace || !isBlock(root)) return;
+		fillPresentLegend(this.legendEl, root, trace, () => this.clearSpotlight());
 	}
 
 	private go(i: number, animate = true): void {
@@ -333,7 +278,6 @@ export class Presenter {
 		if (!slide) return;
 		this.index = i;
 		this.ed.clearTrace();
-		this.ed.zoomToBounds(slide.bounds, { animate, padding: 64, maxZoom: 3 });
 		if (this.titleEl) this.titleEl.textContent = slide.title;
 		this.showCounter();
 		if (this.notesEl) {
@@ -341,6 +285,53 @@ export class Presenter {
 			this.notesEl.classList.toggle("is-visible", !!slide.notes);
 		}
 		if (this.progressEl) this.progressEl.style.width = `${((i + 1) / this.slides.length) * 100}%`;
+		this.stage.setFrame(slide.frameId);
+		this.showSlide(animate);
+	}
+
+	/** Points the camera at the current slide. */
+	private showSlide(animate = true): void {
+		const slide = this.slides[this.index];
+		this.setAway(false);
+		if (slide) this.ed.view.animateTo(this.viewOf(slide.bounds), animate ? cameraTime : 0);
+	}
+
+	private viewOf(bounds: Bounds, maxZoom = MAX_ZOOM): Viewport {
+		return this.ed.view.viewportFor(bounds, this.insets(), maxZoom);
+	}
+
+	/** Notes sit under the slide, so a slide with notes leaves room for them (up to a third of the screen). */
+	private insets(): Insets {
+		const notes = this.notesEl?.offsetHeight ?? 0;
+		return { ...SLIDE_INSETS, bottom: SLIDE_INSETS.bottom + (notes ? Math.min(notes + 14, this.ed.view.viewSize().height / 3) : 0) };
+	}
+
+	/** Spotlights a block. When its dependencies reach beyond the slide, the camera pulls back to show them all. */
+	private spotlight(id: string): void {
+		const ed = this.ed;
+		if (ed.traceRootId === id) return this.clearSpotlight();
+		ed.traceBlock(id);
+		const trace = ed.currentTrace();
+		const slide = this.slides[this.index];
+		if (!trace || !slide) return;
+		const { chain, withFrames } = chainBounds(ed, trace);
+		const slideView = this.viewOf(slide.bounds);
+		if (!chain || !withFrames) return;
+		const inSlide = ed.view.shows(chain, slideView);
+		if (inSlide && !this.away) return;
+		this.setAway(!inSlide);
+		ed.view.animateTo(inSlide ? slideView : this.viewOf(withFrames, slideView.zoom), cameraTime);
+	}
+
+	/** The notes belong to the slide, so they go while the camera is elsewhere. */
+	private setAway(away: boolean): void {
+		this.away = away;
+		this.ed.root.classList.toggle("bd-away", away);
+	}
+
+	private clearSpotlight(): void {
+		this.ed.clearTrace();
+		if (this.away) this.showSlide();
 	}
 
 	/** Slide number and the time since the presentation started. */
@@ -353,9 +344,19 @@ export class Presenter {
 	private refit(): void {
 		if (!this.active) return;
 		this.ed.win.setTimeout(() => {
-			const slide = this.slides[this.index];
-			if (this.active && slide) this.ed.zoomToBounds(slide.bounds, { animate: false, padding: 64, maxZoom: 3 });
+			if (this.active && !this.away) this.showSlide(false);
 		}, 60);
+	}
+
+	/** Shows the control bar, and hides it again once it is left alone. */
+	private showBar(): void {
+		const { root, win } = this.ed;
+		root.classList.add("bd-bar-shown");
+		win.clearTimeout(this.barTimer);
+		this.barTimer = win.setTimeout(() => {
+			if (this.bar?.matches(":hover")) this.showBar();
+			else root.classList.remove("bd-bar-shown");
+		}, IDLE_MS);
 	}
 
 	private onPointerDown(e: PointerEvent): void {
@@ -377,10 +378,10 @@ export class Presenter {
 			return;
 		}
 		if (hit?.kind === "block") {
-			ed.toggleTrace(hit.id);
+			this.spotlight(hit.id);
 			return;
 		}
-		ed.clearTrace();
+		this.clearSpotlight();
 	}
 
 	private moveLaser(e: PointerEvent): void {
@@ -388,6 +389,8 @@ export class Presenter {
 		const r = this.ed.root.getBoundingClientRect();
 		this.laser.style.transform = `translate(${e.clientX - r.left}px, ${e.clientY - r.top}px)`;
 		this.laser.classList.add("is-visible");
+		this.ed.win.clearTimeout(this.laserTimer);
+		this.laserTimer = this.ed.win.setTimeout(() => this.laser?.classList.remove("is-visible"), IDLE_MS);
 	}
 
 	private listen(target: EventTarget, type: string, fn: (e: Event) => void, capture = false): void {

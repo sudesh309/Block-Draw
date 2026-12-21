@@ -86,6 +86,19 @@ describe("dependency trace", () => {
 		expect(t.connectors.has("ea")).toBe(true);
 	});
 
+	it("counts hops from the root on each side, the shortest way", () => {
+		const t = traceDependencies([block("a", 0, 0), block("b", 0, 0), block("c", 0, 0), block("d", 0, 0), connector("ab", "a", "b"), connector("bc", "b", "c"), connector("cd", "c", "d"), connector("bd", "b", "d")], "b");
+		expect(Object.fromEntries(t.hops ?? [])).toEqual({
+			ab: { side: "up", n: 1 },
+			a: { side: "up", n: 1 },
+			bc: { side: "down", n: 1 },
+			c: { side: "down", n: 1 },
+			bd: { side: "down", n: 1 },
+			d: { side: "down", n: 1 },
+			cd: { side: "down", n: 2 },
+		});
+	});
+
 	it("handles cycles without looping forever", () => {
 		const t = traceDependencies(els, "b");
 		expect([...t.downstream].sort()).toEqual(["c", "d"]);

@@ -1162,7 +1162,7 @@
 
 @keyframes bd-flow-dash {
 	to {
-		stroke-dashoffset: -17;
+		stroke-dashoffset: var(--bd-dash-end, -17);
 	}
 }
 
@@ -1209,6 +1209,7 @@
 .bd-presenting .bd-toolbar,
 .bd-presenting .bd-props,
 .bd-presenting .bd-frames-panel,
+.bd-presenting .bd-panel:not(.bd-present-guide),
 .bd-presenting .bd-zoom,
 .bd-presenting .bd-hint,
 .bd-presenting .bd-help,
@@ -1221,22 +1222,146 @@
 	background-image: none;
 }
 
-.bd-presenting .bd-canvas::after {
-	content: "";
-	position: absolute;
-	inset: 0;
+/* Upstream and downstream, dark enough to read as lines on the stage they are on. */
+.bd-editor.bd-presenting {
+	--bd-up: #d9730d;
+	--bd-down: #0b8a6a;
+}
+
+.bd-editor.bd-presenting.bd-stage-dark {
+	--bd-up: #ffb454;
+	--bd-down: #3ddbab;
+}
+
+/* Everything outside the frame being presented steps back; links that leave it stay readable. */
+.bd-presenting .bd-block,
+.bd-presenting .bd-connector,
+.bd-presenting .bd-connector-label,
+.bd-presenting .bd-comment-badge,
+.bd-presenting .bd-comment-callout {
+	transition: opacity 450ms ease-in-out;
+}
+
+.bd-presenting .bd-focus-edge {
+	opacity: 0.35;
+}
+
+.bd-presenting .bd-focus-out {
+	opacity: 0.1;
+}
+
+/* Spotlight. Links take the color of their side one hop after another, outward from the block.
+   An animation, not a rule, because it has to win over the link's own inline color. The link keeps
+   its own solid or dashed line (that has a meaning), and a packet shows which way the data goes. */
+.bd-presenting .bd-svg.bd-tracing .bd-trace-path,
+.bd-presenting .bd-svg.bd-tracing .bd-trace-root,
+.bd-presenting .bd-svg.bd-tracing .bd-trace-up,
+.bd-presenting .bd-svg.bd-tracing .bd-trace-down {
+	filter: none;
+}
+
+.bd-presenting .bd-hop-up {
+	--bd-side: var(--bd-up);
+}
+
+.bd-presenting .bd-hop-down {
+	--bd-side: var(--bd-down);
+}
+
+.bd-presenting .bd-svg.bd-tracing .bd-connector:is(.bd-hop-up, .bd-hop-down) > :not(.bd-connector-hit, .bd-connector-shadow, .bd-connector-sheen, .bd-packet) {
+	stroke-dasharray: none;
+	animation: bd-side-stroke 260ms ease-out calc(var(--bd-hop) * 130ms) both;
+}
+
+.bd-presenting .bd-svg.bd-tracing .bd-connector:is(.bd-hop-up, .bd-hop-down) > .bd-head-filled {
+	animation-name: bd-side-fill;
+}
+
+.bd-presenting .bd-svg.bd-tracing .bd-connector:is(.bd-hop-up, .bd-hop-down) > .bd-connector-sheen {
+	stroke-dasharray: none;
+	animation: none;
+}
+
+@keyframes bd-side-stroke {
+	to {
+		stroke: var(--bd-side);
+	}
+}
+
+@keyframes bd-side-fill {
+	to {
+		fill: var(--bd-side);
+	}
+}
+
+/* The same outline in the side's color around a block of any shape: a ring, not a glow. */
+.bd-presenting .bd-svg.bd-tracing .bd-block:is(.bd-hop-up, .bd-hop-down) {
+	animation: bd-side-ring 260ms ease-out calc(var(--bd-hop) * 130ms) both;
+}
+
+.bd-presenting .bd-svg.bd-tracing .bd-block.bd-trace-root {
+	--bd-side: var(--bd-accent);
+
+	animation: bd-side-ring 200ms ease-out both;
+}
+
+@keyframes bd-side-ring {
+	from {
+		filter: drop-shadow(0 0 0 transparent) drop-shadow(0 0 0 transparent) drop-shadow(0 0 0 transparent) drop-shadow(0 0 0 transparent);
+	}
+
+	to {
+		filter: drop-shadow(1.5px 0 0 var(--bd-side)) drop-shadow(-1.5px 0 0 var(--bd-side)) drop-shadow(0 1.5px 0 var(--bd-side)) drop-shadow(0 -1.5px 0 var(--bd-side));
+	}
+}
+
+/* pathLength is 100, so a packet needs the same time for every link: one hop per beat. */
+.bd-packet {
+	fill: none;
+	stroke: var(--bd-side);
+	stroke-linecap: round;
+	stroke-dasharray: 0 100;
 	pointer-events: none;
-	background: radial-gradient(ellipse at center, transparent 62%, rgba(0, 0, 0, 0.14) 100%);
+	animation:
+		bd-packet-in 300ms ease-out calc(var(--bd-hop) * 130ms + 200ms) both,
+		bd-packet-run 1800ms linear infinite;
+}
+
+@keyframes bd-packet-in {
+	from {
+		opacity: 0;
+	}
+}
+
+@keyframes bd-packet-run {
+	from {
+		stroke-dashoffset: 0;
+	}
+
+	to {
+		stroke-dashoffset: -100;
+	}
+}
+
+/* Links with the Flow effect move at a calmer pace on a big screen, and rest while others are in the spotlight. */
+.bd-presenting .bd-flow .bd-connector-line,
+.bd-presenting .bd-flow .bd-connector-sheen {
+	animation-duration: 1.6s;
+}
+
+.bd-presenting .bd-tracing .bd-dimmed .bd-connector-line,
+.bd-presenting .bd-tracing .bd-dimmed .bd-connector-sheen {
+	animation-play-state: paused;
 }
 
 .bd-editor.bd-stage-dark {
 	--bd-ink: #e9ecef;
-	--bd-canvas-bg: #0b1020;
-	--bd-frame-stroke: #3b4a6b;
-	--bd-frame-title: #a5b4fc;
-	--bd-panel-bg: #111827;
-	--bd-panel-border: #1f2937;
-	--bd-muted: #94a3b8;
+	--bd-canvas-bg: #10151b;
+	--bd-frame-stroke: #46525f;
+	--bd-frame-title: #cdd6df;
+	--bd-panel-bg: #1a2129;
+	--bd-panel-border: #2d3742;
+	--bd-muted: #9aa7b4;
 	--bd-hover: rgba(255, 255, 255, 0.08);
 }
 
@@ -1252,18 +1377,25 @@
 	padding: 6px 8px 9px;
 	max-width: calc(100% - 32px);
 	border: 1px solid var(--bd-panel-border);
-	border-radius: 14px;
-	background: color-mix(in srgb, var(--bd-panel-bg) 86%, transparent);
-	backdrop-filter: blur(8px);
-	box-shadow: 0 8px 30px rgba(0, 0, 0, 0.18);
+	border-radius: 8px;
+	background: var(--bd-panel-bg);
+	box-shadow: 0 2px 10px rgba(0, 0, 0, 0.14);
 	color: var(--bd-ink);
-	opacity: 0.35;
-	transition: opacity 200ms;
+	opacity: 0;
+	transition: opacity 250ms;
 }
 
+.bd-bar-shown .bd-present-bar,
 .bd-present-bar:hover,
 .bd-present-bar:focus-within {
 	opacity: 1;
+}
+
+/* Without a mouse there is no bottom edge to move to. */
+@media (hover: none) {
+	.bd-present-bar {
+		opacity: 1;
+	}
 }
 
 .bd-presenting .bd-present-bar .bd-btn {
@@ -1300,13 +1432,12 @@
 	transform: translateX(-50%);
 	z-index: 6;
 	display: none;
-	max-width: min(720px, calc(100% - 48px));
-	padding: 8px 14px;
-	border: 1px solid var(--bd-panel-border);
-	border-radius: 10px;
-	background: var(--bd-panel-bg);
+	width: max-content;
+	max-width: min(860px, calc(100% - 48px));
+	padding: 4px 12px;
+	background: var(--bd-canvas-bg);
 	color: var(--bd-ink);
-	font-size: 14px;
+	font-size: 17px;
 	line-height: 1.45;
 	text-align: center;
 	white-space: pre-wrap;
@@ -1317,6 +1448,7 @@
 	display: block;
 }
 
+.bd-away .bd-present-notes.is-visible,
 .bd-notes-off .bd-present-notes.is-visible {
 	display: none;
 }
@@ -1347,7 +1479,7 @@
 	height: 100%;
 	width: 0;
 	background: var(--bd-accent);
-	transition: width 300ms ease;
+	transition: width 450ms ease-in-out;
 }
 
 .bd-laser {
@@ -1355,15 +1487,15 @@
 	top: 0;
 	left: 0;
 	z-index: 7;
-	width: 14px;
-	height: 14px;
-	margin: -7px 0 0 -7px;
+	width: 12px;
+	height: 12px;
+	margin: -6px 0 0 -6px;
 	border-radius: 50%;
-	background: #ff3b30;
-	box-shadow: 0 0 10px 4px rgba(255, 59, 48, 0.55);
+	background: #e5281e;
+	box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.85);
 	pointer-events: none;
 	opacity: 0;
-	transition: opacity 120ms;
+	transition: opacity 200ms;
 }
 
 .bd-laser-on .bd-laser.is-visible {
@@ -1379,14 +1511,14 @@
 	z-index: 6;
 	display: none;
 	align-items: center;
-	gap: 10px;
-	padding: 6px 14px;
-	border-radius: 20px;
+	gap: 20px;
+	padding: 6px 8px 6px 14px;
+	border-radius: 8px;
 	border: 1px solid var(--bd-panel-border);
-	background: color-mix(in srgb, var(--bd-panel-bg) 92%, transparent);
-	backdrop-filter: blur(10px);
-	box-shadow: 0 4px 20px rgba(0, 0, 0, 0.16);
-	font-size: 12px;
+	background: var(--bd-panel-bg);
+	box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+	font-size: 14px;
+	white-space: nowrap;
 	color: var(--bd-ink);
 	pointer-events: auto;
 }
@@ -1410,17 +1542,14 @@
 
 .bd-legend-dot-focus {
 	background: var(--bd-accent, #6965db);
-	box-shadow: 0 0 6px var(--bd-accent, #6965db);
 }
 
 .bd-legend-dot-up {
-	background: #f59f00;
-	box-shadow: 0 0 6px #f59f00;
+	background: var(--bd-up);
 }
 
 .bd-legend-dot-down {
-	background: #10b981;
-	box-shadow: 0 0 6px #10b981;
+	background: var(--bd-down);
 }
 
 .bd-legend-dot-dim {
@@ -1429,7 +1558,12 @@
 }
 
 .bd-legend-text {
-	font-weight: 500;
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+}
+
+.bd-legend-detail {
+	color: var(--bd-muted);
 }
 
 .bd-legend-clear {
@@ -1446,6 +1580,27 @@
 .bd-legend-clear:hover {
 	background: var(--bd-hover);
 	color: var(--bd-ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.bd-presenting .bd-block,
+	.bd-presenting .bd-connector,
+	.bd-presenting .bd-connector-label,
+	.bd-presenting .bd-comment-badge,
+	.bd-presenting .bd-comment-callout,
+	.bd-present-progress-fill {
+		transition: none;
+	}
+
+	.bd-presenting .bd-svg.bd-tracing .bd-block:is(.bd-hop-up, .bd-hop-down),
+	.bd-presenting .bd-svg.bd-tracing .bd-connector:is(.bd-hop-up, .bd-hop-down) > :not(.bd-connector-hit, .bd-connector-shadow, .bd-connector-sheen, .bd-packet) {
+		animation-duration: 1ms;
+		animation-delay: 0s;
+	}
+
+	.bd-packet {
+		display: none;
+	}
 }
 
 /* presentation guide card */

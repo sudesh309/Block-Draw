@@ -10,7 +10,7 @@ Draw block diagrams in Obsidian: titled blocks, links and frames. Then present t
 - **Link everything**: link a block to a frame, a note, another drawing or a URL, and jump with Ctrl/Cmd+click. Show a drawing in a note with a `blockdraw` code block or a `[[Drawing.blockdraw#Frame]]` link.
 - **Look sharp**: one-click themes (3D, Minimal, Futuristic, Classic), palettes, a 3D effect, ten business fonts, and text aligned left, center or right, top, middle or bottom.
 - **Explain**: tags (“Service · Java”), plus comments and descriptions that you can show or hide, also while presenting.
-- **Present**: press **P** for a full-screen slideshow, one slide per frame, with a laser pointer, speaker notes, a timer and a blank-screen key. Click a block to spotlight what it depends on.
+- **Present**: press **P** for a full-screen slideshow, one slide per frame, with a laser pointer, speaker notes, a timer and a blank-screen key. Click a block to show its upstream and downstream data flow, hop by hop.
 - **Show data flow**: animated flow along links, running both ways on two-way links.
 - **Export**: Google Sheets (one tab per frame), Google Slides (one editable slide per frame), Excel, JSON, SVG and PNG, and as a graph: Mermaid, Graphviz DOT, PlantUML and GraphML.
 - **Ontology**: block types and properties, an ontology panel (Shift+O) with object types, link types and data-quality checks, and ontology export as JSON or RDF/OWL (Turtle).

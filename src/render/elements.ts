@@ -40,6 +40,13 @@ export function dashArray(style: StrokeStyle, width: number): string | null {
 	return null;
 }
 
+/** A dash pattern, and on the canvas how far one repeat is: the flow animation has to loop by exactly that. */
+function dashParts(style: StrokeStyle, width: number, o: RenderOptions): Record<string, string | null> {
+	const dash = dashArray(style, width);
+	const repeat = dash?.split(" ").reduce((sum, n) => sum + Number(n), 0);
+	return { "stroke-dasharray": dash, "--bd-dash-end": o.interactive && repeat ? String(-r2(repeat)) : null };
+}
+
 function styleAttr(parts: Record<string, string | number | null | undefined>): string {
 	return Object.entries(parts)
 		.filter(([, v]) => v !== null && v !== undefined && v !== "")
@@ -601,7 +608,7 @@ export function renderConnector(
 					fill: "none",
 					stroke: color,
 					"stroke-width": threeD ? s.w + 1 : s.w,
-					"stroke-dasharray": lanes ? dashArray(conn.style.strokeStyle, s.w) : dash,
+					...dashParts(conn.style.strokeStyle, lanes ? s.w : sw, o),
 					"stroke-linecap": "round",
 					"stroke-linejoin": "round",
 				}),
@@ -620,7 +627,7 @@ export function renderConnector(
 						stroke: "#ffffff",
 						"stroke-opacity": 0.45,
 						"stroke-width": r2(Math.max(0.8, s.w * 0.35)),
-						"stroke-dasharray": lanes ? dashArray(conn.style.strokeStyle, s.w) : dash,
+						...dashParts(conn.style.strokeStyle, lanes ? s.w : sw, o),
 						"stroke-linecap": "round",
 						"stroke-linejoin": "round",
 					}),

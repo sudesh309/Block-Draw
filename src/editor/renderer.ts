@@ -174,7 +174,8 @@ export class SceneRenderer {
 		for (const el of ed.elements) {
 			const editing = ed.editingId === el.id;
 			if (isFrame(el)) {
-				frames.push({ id: el.id, deps: [el, zoom, editing], build: () => renderFrame(el, opts) });
+				const titleScale = ed.presenter.frameTitleScale(el.id);
+				frames.push({ id: el.id, deps: [el, zoom, editing, titleScale], build: () => renderFrame(el, { ...opts, zoom: zoom / titleScale }) });
 			} else if (isBlock(el)) {
 				const target = parseFrameLink(el.link);
 				const linked = target ? ed.byId.get(target) : null;
@@ -249,6 +250,11 @@ export class SceneRenderer {
 			cl.toggle("bd-trace-path", !!trace?.connectors.has(id));
 		};
 		for (const layer of this.layers()) if (layer !== this.frames) layer.forEach(mark);
+	}
+
+	/** Every element on the canvas, with the id it stands for (a connector's badge stands for the connector). */
+	forEachNode(fn: (id: string, node: Element) => void): void {
+		for (const layer of this.layers()) layer.forEach((id, node) => fn(id.endsWith(":comment") ? id.slice(0, -8) : id, node));
 	}
 
 	private renderOverlay(): void {

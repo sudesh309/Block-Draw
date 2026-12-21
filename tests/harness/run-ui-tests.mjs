@@ -1010,10 +1010,10 @@ test("presentation: overview then frames, spotlight on click, Esc restores the e
 	assert.equal(await page.textContent(".bd-present-title"), "Overview");
 	assert.equal(await page.isVisible(".bd-toolbar"), false);
 	await page.keyboard.press("ArrowRight");
-	await page.waitForTimeout(450);
+	await settled();
 	assert.equal(await page.textContent(".bd-present-title"), "Front end");
 	await page.keyboard.press("ArrowRight");
-	await page.waitForTimeout(450);
+	await settled();
 	assert.match(await page.textContent(".bd-present-counter"), /^3 \/ 3 · /);
 	await page.keyboard.press("s");
 	await page.mouse.move(600, 380);
@@ -1038,6 +1038,159 @@ test("presentation: overview then frames, spotlight on click, Esc restores the e
 });
 
 /** A → B on one row with a link between them; returns the ids. */
+/** Waits until the view has stopped moving. */
+const settled = () =>
+	page.evaluate(async () => {
+		const ed = window.bd.editor;
+		for (let still = 0, last = ""; still < 5; ) {
+			await new Promise((r) => requestAnimationFrame(r));
+			const now = JSON.stringify(ed.vp);
+			still = now === last ? still + 1 : 0;
+			last = now;
+		}
+	});
+
+/** Two frames side by side with a chain a -> b | c -> d through them, presented. */
+async function presentTwoFrames() {
+	const ids = await page.evaluate(() => {
+		const ed = window.bd.editor;
+		const [f1, f2] = [0, 1400].map((x) => ed.addFrame({ x, y: 0, width: 700, height: 400 }).id);
+		ed.updateElement(f2, { description: "Notes for two." });
+		const mk = (x, title, tag = "") => ed.makeBlock({ x, y: 160, width: 160, height: 80 }, { title, tag });
+		const [a, b, c, d] = [mk(60, "A"), mk(440, "B"), mk(1460, "C", "Delta"), mk(1840, "D")];
+		ed.insertBlocks([a, b, c, d]);
+		const [ab, bc, cd] = [
+			[a, b],
+			[b, c],
+			[c, d],
+		].map(([from, to]) => ed.connect(from.id, to.id).id);
+		ed.updateElement(cd, { style: { ...ed.byId.get(cd).style, strokeStyle: "dashed" } });
+		ed.presenter.start();
+		return { f1, f2, a: a.id, b: b.id, c: c.id, d: d.id, ab, bc, cd };
+	});
+	await settled();
+	return ids;
+}
+const opacityOf = (id) => page.evaluate((id) => Number(getComputedStyle(document.querySelector(`.bd-svg [data-id="${id}"]`)).opacity), id);
+const onScreen = (id) =>
+	page.evaluate((id) => {
+		const ed = window.bd.editor;
+		const b = ed.byId.get(id);
+		const p = ed.worldToScreen(b);
+		const q = ed.worldToScreen({ x: b.x + b.width, y: b.y + b.height });
+		const s = ed.view.viewSize();
+		return p.x >= 0 && p.y >= 0 && q.x <= s.width && q.y <= s.height;
+	}, id);
+
+test("presenting a frame: the rest steps back, and the camera pulls back on the way to the next frame", async () => {
+	const ids = await presentTwoFrames();
+	assert.equal(await opacityOf(ids.c), 1, "the overview shows everything");
+	await page.keyboard.press("ArrowRight");
+	await settled();
+	await page.waitForTimeout(500);
+	for (const id of [ids.f1, ids.a, ids.ab]) assert.equal(await opacityOf(id), 1);
+	for (const id of [ids.f2, ids.c, ids.cd]) assert.equal(await opacityOf(id), 0.1);
+	assert.equal(await opacityOf(ids.bc), 0.35, "a link that leaves the frame stays readable");
+	const zooms = await page.evaluate(async () => {
+		const ed = window.bd.editor;
+		const out = [ed.vp.zoom];
+		ed.presenter.next();
+		for (const t0 = performance.now(); performance.now() - t0 < 1500; ) {
+			await new Promise((r) => requestAnimationFrame(r));
+			out.push(ed.vp.zoom);
+		}
+		return out;
+	});
+	assert.ok(Math.min(...zooms) < Math.min(zooms[0], zooms.at(-1)) * 0.95, "pulls back between the frames");
+	assert.equal(await opacityOf(ids.f2), 1);
+	// the frame ends above its notes
+	const frameBottom = (await toScreen({ x: 1400, y: 400 })).y;
+	const notes = await page.locator(".bd-present-notes").boundingBox();
+	assert.ok(frameBottom <= notes.y, `${frameBottom} <= ${notes.y}`);
+	await page.keyboard.press("Escape");
+	await settled();
+	assert.equal(await opacityOf(ids.a), 1);
+	assert.equal(await page.locator(".bd-focus-out, .bd-focus-edge, .bd-away, .bd-bar-shown").count(), 0);
+	assert.equal(await page.evaluate(() => [...document.querySelectorAll(".bd-svg [data-id]")].filter((n) => n.style.opacity).length), 0);
+});
+
+test("presenting: a spotlight shows the whole chain by direction, and clearing it returns to the slide", async () => {
+	const ids = await presentTwoFrames();
+	await page.keyboard.press("End");
+	await settled();
+	const slide = await page.evaluate(() => ({ ...window.bd.editor.vp }));
+	assert.equal(await onScreen(ids.a), false);
+	const c = await centerOf(ids.c);
+	await page.mouse.click(c.x, c.y);
+	await settled();
+	await page.waitForTimeout(900);
+	for (const id of [ids.a, ids.b, ids.c, ids.d]) assert.equal(await onScreen(id), true, "the whole chain is on screen");
+	assert.equal(await opacityOf(ids.a), 1);
+	assert.equal(await page.textContent(".bd-present-legend"), "CDelta2 upstream2 hops1 downstream1 hop✕");
+	assert.equal(await page.isVisible(".bd-present-notes"), false, "the slide's notes wait for the slide");
+	const line = (id) =>
+		page.evaluate((id) => {
+			const node = document.querySelector(`.bd-connector[data-id="${id}"]`);
+			const cs = getComputedStyle(node.querySelector(".bd-connector-line"));
+			return { stroke: cs.stroke, dash: cs.strokeDasharray, packets: node.querySelectorAll(".bd-packet").length };
+		}, id);
+	const [up, down] = [await line(ids.ab), await line(ids.cd)];
+	assert.notEqual(up.stroke, down.stroke, "upstream and downstream have their own color");
+	assert.equal(up.dash, "none", "a solid link stays solid");
+	assert.notEqual(down.dash, "none", "a dashed link stays dashed");
+	assert.deepEqual([up.packets, down.packets], [1, 1]);
+	await shot("14-presenting-spotlight");
+	await page.keyboard.press("Escape");
+	await settled();
+	assert.equal(await page.locator(".bd-packet, .bd-hop-up, .bd-hop-down").count(), 0);
+	assert.deepEqual(await page.evaluate(() => ({ ...window.bd.editor.vp })), slide);
+	assert.equal(await page.locator(".bd-editor.bd-presenting").count(), 1);
+});
+
+test("presenting hides every editor panel that was open, and brings them back", async () => {
+	await sampleChain();
+	const open = () => page.evaluate(() => [...document.querySelectorAll(".bd-panel")].filter((n) => n.checkVisibility()).length);
+	await page.keyboard.press("Shift+O");
+	await frame();
+	const before = await open();
+	assert.ok(before > 0);
+	await page.keyboard.press("p");
+	await settled();
+	assert.equal(await open(), 0);
+	await page.keyboard.press("?");
+	assert.equal(await page.isVisible(".bd-present-guide"), true);
+	await page.keyboard.press("Escape");
+	await page.keyboard.press("Escape");
+	await settled();
+	assert.equal(await open(), before);
+});
+
+test("presenting: the controls hide when idle and return at the bottom edge", async () => {
+	await presentTwoFrames();
+	const bar = () => page.evaluate(() => Number(getComputedStyle(document.querySelector(".bd-present-bar")).opacity));
+	await page.mouse.move(600, 300);
+	await page.waitForTimeout(3000);
+	assert.equal(await bar(), 0);
+	await page.mouse.move(300, 760);
+	await page.waitForTimeout(400);
+	assert.equal(await bar(), 1);
+});
+
+test("presenting with reduced motion: views change at once and nothing travels", async () => {
+	await page.emulateMedia({ reducedMotion: "reduce" });
+	const ids = await presentTwoFrames();
+	await page.keyboard.press("End");
+	await frame();
+	const now = await page.evaluate(() => ({ ...window.bd.editor.vp }));
+	await page.waitForTimeout(300);
+	assert.deepEqual(await page.evaluate(() => ({ ...window.bd.editor.vp })), now);
+	const c = await centerOf(ids.c);
+	await page.mouse.click(c.x, c.y);
+	await frame();
+	assert.equal(await onScreen(ids.a), true);
+	assert.equal(await page.locator(".bd-packet").first().isVisible(), false);
+});
+
 async function linkedPair(style = {}) {
 	const ids = await page.evaluate((style) => {
 		const ed = window.bd.editor;

@@ -1,8 +1,17 @@
+import { cameraPath, easeInOut } from "../geometry/cameraPath";
 import { center, clamp, type Point } from "../geometry/geom";
 import type { Bounds } from "../model/types";
 import { contentBounds } from "../render/scene";
 import type { Editor } from "./Editor";
 import { MAX_ZOOM, MIN_ZOOM, type Viewport } from "./types";
+
+/** Room kept free around what is shown, in screen pixels. */
+export interface Insets {
+	top: number;
+	right: number;
+	bottom: number;
+	left: number;
+}
 
 /** Pan, zoom and the mapping between screen and drawing coordinates of one editor. */
 export class ViewportController {
@@ -80,22 +89,27 @@ export class ViewportController {
 		this.zoomAt(zoom / this.ed.vp.zoom);
 	}
 
-	/** Viewport that shows `b` centered with padding. */
-	viewportFor(b: Bounds, padding = 48, maxZoom = 2): Viewport {
+	/** Viewport that shows `b` centered in the space left inside the padding. */
+	viewportFor(b: Bounds, padding: number | Insets = 48, maxZoom = 2): Viewport {
 		const size = this.viewSize();
-		const zoom = clamp(
-			Math.min((size.width - padding * 2) / Math.max(b.width, 1), (size.height - padding * 2) / Math.max(b.height, 1)),
-			MIN_ZOOM,
-			maxZoom,
-		);
+		const p = typeof padding === "number" ? { top: padding, right: padding, bottom: padding, left: padding } : padding;
+		const width = size.width - p.left - p.right;
+		const height = size.height - p.top - p.bottom;
+		const zoom = clamp(Math.min(width / Math.max(b.width, 1), height / Math.max(b.height, 1)), MIN_ZOOM, maxZoom);
 		const c = center(b);
-		return { zoom, x: size.width / 2 - c.x * zoom, y: size.height / 2 - c.y * zoom };
+		return { zoom, x: p.left + width / 2 - c.x * zoom, y: p.top + height / 2 - c.y * zoom };
 	}
 
-	zoomToBounds(b: Bounds, opts: { animate?: boolean; padding?: number; maxZoom?: number } = {}): void {
+	/** Whether all of `b` is on screen in the view `vp`. */
+	shows(b: Bounds, vp: Viewport): boolean {
+		const size = this.viewSize();
+		const [x, y] = [b.x * vp.zoom + vp.x, b.y * vp.zoom + vp.y];
+		return x >= 0 && y >= 0 && x + b.width * vp.zoom <= size.width && y + b.height * vp.zoom <= size.height;
+	}
+
+	zoomToBounds(b: Bounds, opts: { animate?: boolean; padding?: number | Insets; maxZoom?: number } = {}): void {
 		const target = this.viewportFor(b, opts.padding ?? 48, opts.maxZoom ?? 2);
-		if (opts.animate === false) this.setViewport(target);
-		else this.animateTo(target);
+		this.animateTo(target, opts.animate === false ? 0 : undefined);
 	}
 
 	zoomToFit(opts: { animate?: boolean; maxZoom?: number } = {}): void {
@@ -113,19 +127,29 @@ export class ViewportController {
 		if (b) this.zoomToBounds(b, { maxZoom: 1.5 });
 	}
 
-	animateTo(target: Viewport, duration = 320): void {
+	/** True when the system asks for less motion: views then change at once. */
+	reducedMotion(): boolean {
+		return this.ed.win.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+	}
+
+	/** Moves the view along a camera path. `duration` is in ms, or worked out from the path's length; 0 moves at once. */
+	animateTo(target: Viewport, duration: number | ((length: number) => number) = 320): void {
 		const ed = this.ed;
 		this.stopAnimation();
-		const start = { ...ed.vp };
+		if (duration === 0 || this.reducedMotion()) return this.setViewport(target);
+		const { width, height } = this.viewSize();
+		const viewOf = (vp: Viewport) => ({ cx: (width / 2 - vp.x) / vp.zoom, cy: (height / 2 - vp.y) / vp.zoom, width: width / vp.zoom });
+		const path = cameraPath(viewOf(ed.vp), viewOf(target));
+		const ms = typeof duration === "number" ? duration : duration(path.length);
 		const t0 = performance.now();
 		const step = (now: number) => {
 			if (ed.destroyed) return;
-			const t = Math.min(1, (now - t0) / duration);
-			const e = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-			// interpolate zoom geometrically so the motion feels uniform
-			const zoom = start.zoom * Math.pow(target.zoom / start.zoom, e);
-			this.setViewport({ zoom, x: start.x + (target.x - start.x) * e, y: start.y + (target.y - start.y) * e }, { silent: t < 1 });
+			const t = clamp((now - t0) / ms, 0, 1);
 			this.animation = t < 1 ? ed.win.requestAnimationFrame(step) : null;
+			if (t === 1) return this.setViewport(target);
+			const v = path.at(easeInOut(t));
+			const zoom = width / v.width;
+			this.setViewport({ zoom, x: width / 2 - v.cx * zoom, y: height / 2 - v.cy * zoom }, { silent: true });
 		};
 		this.animation = ed.win.requestAnimationFrame(step);
 	}

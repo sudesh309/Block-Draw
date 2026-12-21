@@ -198,9 +198,16 @@ Segoe UI, Arial / Helvetica, Calibri, Aptos and Georgia are system fonts that co
 
 ## Presenting
 
-![Presentation mode in Obsidian](images/presentation.png)
+![Presenting: the dependency spotlight shows upstream and downstream data flow across three frames](images/presentation.png)
 
-Press **P** (or the toolbar's screen icon, or *Present drawing* in the command palette). The drawing goes full screen with every panel hidden: first an overview of the whole drawing, then one slide per frame, in the frames panel's order, with an animated move between slides.
+Press **P** (or the toolbar's screen icon, or *Present drawing* in the command palette). The drawing goes full screen with every panel hidden: first an overview of the whole drawing, then one slide per frame, in the frames panel's order.
+
+The motion is there to explain the architecture, and for nothing else:
+
+- **Between slides the camera travels** in a straight line and pulls back on long moves, so the audience sees where the next part sits in the system. Longer moves take longer (0.6 to 1.3 seconds).
+- **On a frame's slide everything outside the frame steps back.** Links that leave the frame stay readable, because they are its interfaces. The frame's title becomes the slide's title.
+- **Click a block to spotlight its dependencies.** What it depends on (upstream) and what depends on it (downstream) light up in two colors, hop by hop, and a packet runs along each link the way the data goes. Solid and dashed links stay solid and dashed. The legend shows the block's type, how many blocks are on each side and how many hops away the furthest is. When the chain reaches beyond the slide, the camera pulls back to show all of it, and returns when you clear the spotlight.
+- With **reduced motion** turned on in the operating system, views change at once and nothing travels.
 
 | Keys | Action |
 | --- | --- |
@@ -215,9 +222,10 @@ Press **P** (or the toolbar's screen icon, or *Present drawing* in the command p
 | S | Switch between your theme and a dark stage |
 | L | Laser pointer on / off |
 | ? | Toggle presentation guide & shortcut cheat sheet |
+| Mouse to the bottom edge | Show the controls |
 | Esc | Clear the spotlight, then end the presentation |
 
-The bar at the bottom shows the slide number and the time since you started. Nothing can be edited while presenting, and your view is restored afterwards.
+The bar at the bottom shows the slide number and the time since you started. It hides after a few seconds, and so does the pointer (on a touch screen the bar stays). Nothing can be edited while presenting, and your view is restored afterwards.
 
 ## For architects and engineers
 

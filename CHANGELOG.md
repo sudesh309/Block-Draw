@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.13.0
+
+Presentation mode, reworked for boardroom use. The motion now explains the architecture and the data flow, and the decoration is gone:
+
+- **Camera moves show where you are going.** The view travels straight to the next frame and pulls back on long moves, so the audience sees how the parts relate. Longer moves take longer; before, every move took a third of a second.
+- **One frame at a time.** On a frame's slide, everything outside it steps back. Links that leave the frame stay readable, as its interfaces. The frame's title is larger, and notes sit below the frame instead of on it.
+- **The dependency spotlight shows direction and depth.** Upstream and downstream links and blocks have their own color and light up hop by hop, and a packet runs along each link the way the data goes. Solid and dashed links keep their line style. The legend adds the block's type and the number of hops.
+- **The whole chain is visible.** When a block's dependencies reach beyond the slide, the camera pulls back to show them all, and returns to the slide afterwards.
+- **A cleaner stage.** No glows and no corner shading, a neutral dark stage, a plain pointer. The controls and the pointer hide when you do not use them; move the mouse to the bottom edge to bring the controls back.
+- **Reduced motion** in the operating system is respected: views change at once, also in the editor.
+- Fixed: an open ontology, graph or find panel stayed on top of the presentation.
+- Fixed: the Flow animation of dashed and dotted links jumped at every repeat.
+
 ## 0.12.1
 
 Maintenance: updated development tools (eslint 10.12, typescript-eslint 8.71.2, the Obsidian API types 1.14.4, Playwright 1.64.1, @types/node 22.20.5) and the CI setup-node action (7.2.0). No change to how the plugin works.
