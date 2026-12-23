@@ -27,6 +27,12 @@ export interface ExportContext {
 
 const safeName = (s: string) => s.replace(/[\\/:*?"<>|#^[\]]/g, " ").replace(/\s+/g, " ").trim() || "Drawing";
 
+/** " - Frame title" for the file of one frame. A title can be long, a file name cannot (255 bytes on most systems). */
+export function frameSuffix(drawing: DrawingFile, frameId?: string | null): string {
+	const frame = frameId ? drawing.elements.find((e) => e.id === frameId) : null;
+	return isFrame(frame) ? ` - ${Array.from(safeName(frame.title)).slice(0, 60).join("").trim()}` : "";
+}
+
 /** Path for an exported file: the export folder from settings, or next to the drawing. */
 export async function exportPath(ctx: ExportContext, source: TFile, name: string): Promise<string> {
 	const folder = ctx.settings.exportFolder.trim() ? normalizePath(ctx.settings.exportFolder.trim()) : (source.parent?.path ?? "");
@@ -253,16 +259,23 @@ export function drawingSvg(drawing: DrawingFile, frameId?: string | null, webFon
 }
 
 export async function exportSvgFile(ctx: ExportContext, source: TFile, drawing: DrawingFile, frameId?: string | null): Promise<TFile> {
-	const frame = frameId ? drawing.elements.find((e) => e.id === frameId) : null;
-	const suffix = isFrame(frame) ? ` - ${safeName(frame.title)}` : "";
-	const path = await exportPath(ctx, source, `${safeName(source.basename)}${suffix}.svg`);
+	const path = await exportPath(ctx, source, `${safeName(source.basename)}${frameSuffix(drawing, frameId)}.svg`);
 	const file = await writeText(ctx.app, path, drawingSvg(drawing, frameId, ctx.settings.webFonts).svg);
 	new Notice(`Exported SVG to ${file.path}`);
 	return file;
 }
 
-/** Rasterizes the SVG export at 2× for crisp images. */
-export async function svgToPng(svg: string, width: number, height: number, scale = 2): Promise<ArrayBuffer> {
+/** The largest canvas Chromium can draw on: pixels per side, and in all. */
+const MAX_SIDE = 16384;
+const MAX_PIXELS = 16384 * 16384;
+
+/** `scale`, or less for a drawing so large that its image could not be made. */
+export function pngScale(width: number, height: number, scale = 2): number {
+	return Math.min(scale, MAX_SIDE / width, MAX_SIDE / height, Math.sqrt(MAX_PIXELS / (width * height)));
+}
+
+/** Rasterizes the SVG export at 2× for crisp images, or as large as an image can be. */
+export async function svgToPng(svg: string, width: number, height: number, scale = pngScale(width, height)): Promise<ArrayBuffer> {
 	const blob = new Blob([svg], { type: "image/svg+xml;charset=utf-8" });
 	const url = URL.createObjectURL(blob);
 	try {
@@ -273,8 +286,8 @@ export async function svgToPng(svg: string, width: number, height: number, scale
 			img.src = url;
 		});
 		const canvas = createEl("canvas");
-		canvas.width = Math.max(1, Math.round(width * scale));
-		canvas.height = Math.max(1, Math.round(height * scale));
+		canvas.width = Math.max(1, Math.floor(width * scale));
+		canvas.height = Math.max(1, Math.floor(height * scale));
 		const g = canvas.getContext("2d");
 		if (!g) throw new Error("Canvas is not available.");
 		g.scale(scale, scale);
@@ -288,11 +301,9 @@ export async function svgToPng(svg: string, width: number, height: number, scale
 }
 
 export async function exportPngFile(ctx: ExportContext, source: TFile, drawing: DrawingFile, frameId?: string | null): Promise<TFile> {
-	const frame = frameId ? drawing.elements.find((e) => e.id === frameId) : null;
-	const suffix = isFrame(frame) ? ` - ${safeName(frame.title)}` : "";
 	const { svg, width, height } = drawingSvg(drawing, frameId);
 	const png = await svgToPng(svg, width, height);
-	const path = await exportPath(ctx, source, `${safeName(source.basename)}${suffix}.png`);
+	const path = await exportPath(ctx, source, `${safeName(source.basename)}${frameSuffix(drawing, frameId)}.png`);
 	const file = await writeBinary(ctx.app, path, png);
 	new Notice(`Exported PNG to ${file.path}`);
 	return file;

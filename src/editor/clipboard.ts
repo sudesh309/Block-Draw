@@ -1,4 +1,5 @@
 import { unionBounds, type Point } from "../geometry/geom";
+import { normalizeElements } from "../model/file";
 import { cloneElements, collectForCopy, insertClones, makeClipboardPayload, readClipboardPayload } from "../model/ops";
 import { DEFAULT_BLOCK_SIZE, isBox } from "../model/types";
 import { fitBlockHeight } from "./blocks";
@@ -21,8 +22,7 @@ export class ClipboardController {
 	copySelectionText(): string | null {
 		if (!this.ed.selection.size) return null;
 		const picked = collectForCopy(this.ed.elements, this.ed.selection);
-		const selectedConnectors = this.ed.selectedConnectors().filter((c) => !picked.includes(c));
-		if (!picked.length && !selectedConnectors.length) return null;
+		if (!picked.length) return null; // only links: without their blocks there is nothing to paste
 		const text = JSON.stringify(makeClipboardPayload(picked));
 		this.internal = text;
 		this.pasteCount = 0;
@@ -33,21 +33,18 @@ export class ClipboardController {
 	pasteText(text: string, at?: Point): void {
 		const els = readClipboardPayload(text);
 		if (els) {
-			const valid = els.filter((e) => e && typeof e === "object" && typeof e.id === "string");
-			const boxes = valid.filter(isBox);
-			const b = unionBounds(boxes);
-			let dx = 0;
-			let dy = 0;
-			if (b) {
-				if (at) {
-					const target = this.ed.snapPoint({ x: at.x - b.width / 2, y: at.y - b.height / 2 });
-					dx = target.x - b.x;
-					dy = target.y - b.y;
-				} else {
-					this.pasteCount++;
-					dx = dy = (this.ed.options.gridSize || 20) * this.pasteCount;
-				}
+			const valid = normalizeElements(els);
+			const b = unionBounds(valid.filter(isBox));
+			if (!b) return;
+			const centered = (p: Point) => this.ed.snapPoint({ x: p.x - b.width / 2, y: p.y - b.height / 2 });
+			let to: Point = at ? centered(at) : b;
+			if (!at) {
+				const step = (this.ed.options.gridSize || 20) * ++this.pasteCount;
+				// Next to the original while that is in view; otherwise (another drawing, another place) in the middle.
+				if (!this.ed.view.overlaps({ ...b, x: b.x + step, y: b.y + step })) to = centered(this.ed.view.center());
+				to = { x: to.x + step, y: to.y + step };
 			}
+			const [dx, dy] = [to.x - b.x, to.y - b.y];
 			const { elements, idMap } = cloneElements(valid, dx, dy);
 			const next = insertClones(this.ed.elements, elements, new Set(elements.map((e) => e.id)));
 			this.ed.commit(next, { selection: [...idMap.values()].filter((id) => next.some((e) => e.id === id)) });
@@ -55,8 +52,7 @@ export class ClipboardController {
 		}
 		const clean = text.trim().slice(0, 2000);
 		if (!clean) return;
-		const size = this.ed.viewSize();
-		const p = at ?? this.ed.screenToWorld({ x: size.width / 2, y: size.height / 2 });
+		const p = at ?? this.ed.view.center();
 		const block = this.ed.makeBlock({ x: 0, y: 0, ...DEFAULT_BLOCK_SIZE }, { title: clean, shape: this.ed.current.shape });
 		const pos = this.ed.snapPoint({ x: p.x - block.width / 2, y: p.y - block.height / 2 });
 		const grown = fitBlockHeight({ ...block, x: pos.x, y: pos.y });
@@ -71,7 +67,7 @@ export class ClipboardController {
 
 	private onClipboardEvent(e: ClipboardEvent, kind: "copy" | "cut" | "paste"): void {
 		if (this.ed.destroyed || this.ed.options.readOnly) return;
-		if (this.ed.doc.activeElement !== this.ed.root) return;
+		if (this.ed.doc.activeElement !== this.ed.root || this.ed.pointer.isBusy()) return;
 		if (kind === "paste") {
 			const data = e.clipboardData;
 			const text = data?.getData("text/plain") ?? "";

@@ -35,17 +35,22 @@ export interface ExporterDef {
 
 const GOOGLE_SHEETS_HOSTS: readonly Capability[] = ["net:sheets.googleapis.com", "net:oauth2.googleapis.com", "net:script.google.com"];
 
+/** Keeps where a drawing was exported to in the drawing itself: in its view, or in the file once the view shows something else. */
+async function rememberExport(ctx: ExportContext, file: TFile, view: BlockDrawView | null, info: NonNullable<DrawingFile["exports"]>): Promise<void> {
+	if (view?.shows(file)) {
+		view.updateMeta((m) => ({ ...m, exports: { ...m.exports, ...info } }));
+		return;
+	}
+	await ctx.app.vault.process(file, (text) => {
+		const d = parseDrawing(text);
+		return serializeDrawing({ ...d, exports: { ...d.exports, ...info } });
+	});
+}
+
 async function toGoogleSheets(ctx: ExportContext, { file, drawing, view }: ExportJob, forceNew: boolean): Promise<void> {
 	const info = await exportGoogleSheets(ctx, file, drawing, { forceNew });
 	// Remember the spreadsheet so the next export updates it in place.
-	if (view) {
-		view.updateMeta((m) => ({ ...m, exports: { ...m.exports, googleSheet: info } }));
-	} else {
-		await ctx.app.vault.process(file, (text) => {
-			const d = parseDrawing(text);
-			return serializeDrawing({ ...d, exports: { ...d.exports, googleSheet: info } });
-		});
-	}
+	await rememberExport(ctx, file, view, { googleSheet: info });
 }
 
 const GOOGLE_SLIDES_HOSTS: readonly Capability[] = ["net:slides.googleapis.com", "net:oauth2.googleapis.com", "net:script.google.com"];
@@ -53,14 +58,7 @@ const GOOGLE_SLIDES_HOSTS: readonly Capability[] = ["net:slides.googleapis.com",
 async function toGoogleSlides(ctx: ExportContext, { file, drawing, view, frameId }: ExportJob, forceNew: boolean): Promise<void> {
 	const info = await exportGoogleSlides(ctx, file, drawing, { frameId, forceNew });
 	if (!info) return; // one frame: a new presentation, not remembered
-	if (view) {
-		view.updateMeta((m) => ({ ...m, exports: { ...m.exports, googleSlides: info } }));
-	} else {
-		await ctx.app.vault.process(file, (text) => {
-			const d = parseDrawing(text);
-			return serializeDrawing({ ...d, exports: { ...d.exports, googleSlides: info } });
-		});
-	}
+	await rememberExport(ctx, file, view, { googleSlides: info });
 }
 
 /**

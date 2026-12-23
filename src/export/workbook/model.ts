@@ -146,7 +146,7 @@ export function sanitizeSheetTitle(raw: string, fallback: string): string {
 	let t = (raw ?? "").replace(INVALID_TITLE_CHARS, " ").replace(/\s+/g, " ").trim();
 	t = t.replace(/^'+|'+$/g, "").trim();
 	if (!t) t = fallback;
-	if (t.length > 31) t = t.slice(0, 31).trim();
+	if (t.length > 31) t = t.slice(0, 31).replace(/[\uD800-\uDBFF]$|'+$/, "").trim();
 	if (t.toLowerCase() === "history") t = "History (frame)";
 	return t;
 }

@@ -46,6 +46,8 @@ export class KeyboardController {
 
 		const command = EDITOR_KEYMAP.find(e);
 		if (!command || (command.edits && ed.options.readOnly)) return false;
+		// In the middle of a drag only Esc and the view keys work: an edit now would record half a move.
+		if (ed.pointer.isBusy() && command.id !== "cancel" && command.group !== "View") return true;
 		return command.run(ed, e) !== false;
 	}
 }

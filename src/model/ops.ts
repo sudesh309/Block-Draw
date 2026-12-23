@@ -234,18 +234,17 @@ export function reorderElements(els: readonly DrawElement[], ids: Set<string>, m
 	}
 	if (mode === "forward") {
 		for (let i = arr.length - 2; i >= 0; i--) {
-			if (ids.has(arr[i].id) && !ids.has(arr[i + 1].id)) {
-				const j = nextSameLayer(arr, i, 1);
-				if (j !== -1) moveItem(arr, i, j);
-			}
+			if (!ids.has(arr[i].id)) continue;
+			// Selected neighbours keep their order: only an unselected element is stepped over.
+			const j = nextSameLayer(arr, i, 1);
+			if (j !== -1 && !ids.has(arr[j].id)) moveItem(arr, i, j);
 		}
 		return arr;
 	}
 	for (let i = 1; i < arr.length; i++) {
-		if (ids.has(arr[i].id) && !ids.has(arr[i - 1].id)) {
-			const j = nextSameLayer(arr, i, -1);
-			if (j !== -1) moveItem(arr, i, j);
-		}
+		if (!ids.has(arr[i].id)) continue;
+		const j = nextSameLayer(arr, i, -1);
+		if (j !== -1 && !ids.has(arr[j].id)) moveItem(arr, i, j);
 	}
 	return arr;
 }

@@ -224,6 +224,7 @@ export class Editor {
 	/** Replaces the drawing (e.g. when a file is opened or changed on disk). */
 	load(elements: readonly DrawElement[], opts: { resetHistory?: boolean; fit?: boolean } = {}): void {
 		this.textEditor.cancel();
+		this.pointer.cancel();
 		if (opts.resetHistory !== false) {
 			this.history.clear();
 			this.navStack = [];
@@ -231,8 +232,7 @@ export class Editor {
 			this.history.push(this.snapshot());
 		}
 		this.setElements(elements);
-		this.selection = new Set([...this.selection].filter((id) => this.byId.has(id)));
-		if (opts.resetHistory !== false) this.selection.clear();
+		this.selection = new Set(opts.resetHistory === false ? [...this.selection].filter((id) => this.byId.has(id)) : []);
 		this.renderer.reset();
 		if (opts.fit !== false) this.whenSized(() => this.zoomToFit({ animate: false, maxZoom: 1 }));
 		this.requestRender();

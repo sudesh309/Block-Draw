@@ -13,6 +13,19 @@ Presentation mode, reworked for boardroom use. The motion now explains the archi
 - Fixed: an open ontology, graph or find panel stayed on top of the presentation.
 - Fixed: the Flow animation of dashed and dotted links jumped at every repeat.
 
+Fixed after a review of the whole plugin:
+
+- **Lost edits.** Closing a drawing within about two seconds of an edit put the file back to how it was when you opened it, and every change since then was lost. Closing it, or opening another file in its tab, now saves everything, including text you are still typing.
+- **Note previews** appear as soon as their drawing exists, and say so when it is renamed or deleted. Two quick saves no longer show the drawing twice.
+- **Dragging:** Esc during Alt+drag selects the original again instead of nothing. Editing keys and pasting do nothing in the middle of a drag; they could record half a move. A file that changes on disk during a drag is no longer mixed with the old drawing.
+- **Copy and paste:** blocks copied from another drawing or a far corner are pasted in view. Cutting only a link no longer deletes it without copying it. Damaged clipboard data is repaired instead of breaking the drawing.
+- **Shortcuts** with letters work on Cyrillic, Greek, Hebrew and other non-Latin keyboards.
+- **Align and distribute** no longer move a block twice when its frame is selected too. **Bring forward** and **Send backward** keep the order of the selected blocks.
+- **Links** to a frame with `%` in its title open at that frame, and links to a frame in another drawing work when its title holds `#`, `|`, `^` or brackets. Typing `www.example.com` in the link box offers the web address.
+- **Exports:** very large drawings export as PNG at the largest size that works, instead of failing. Long frame titles no longer make a file name too long. Mermaid shows titles with `#` or starting with "1." or "-" as written. In RDF, similar names ("C++" and "C#") stay two types. Line breaks and control characters no longer break DOT, PlantUML, GraphML or RDF files. Closing a drawing during a Google export no longer loses the link to the spreadsheet or presentation, so the next export updates it.
+- Numbers in tables written by hand in the file are kept.
+- The settings now say that Slides export needs the Google Slides API as well.
+
 ## 0.12.1
 
 Maintenance: updated development tools (eslint 10.12, typescript-eslint 8.71.2, the Obsidian API types 1.14.4, Playwright 1.64.1, @types/node 22.20.5) and the CI setup-node action (7.2.0). No change to how the plugin works.

@@ -258,7 +258,7 @@ export class BlockDrawSettingTab extends PluginSettingTab {
 				desc: steps("One-time setup, about three minutes:", [
 					"Generate a secret below, then copy the bridge code.",
 					"Open Apps Script, create a project and replace its code with the bridge code.",
-					"In the editor sidebar, add the Google Sheets API service.",
+					"In the editor sidebar, add the Google Sheets API service, and the Google Slides API service if you export slides.",
 					"Deploy it as a web app that executes as you and that anyone can access, then authorize it.",
 					"Paste the web app address below and test the connection.",
 				]),
@@ -331,13 +331,13 @@ export class BlockDrawSettingTab extends PluginSettingTab {
 						? "One-time setup in the Google Cloud console:"
 						: "Signing in with a Google account only works in the desktop app. Use the Apps Script bridge on mobile.",
 					[
-						"Create a project and enable the Google Sheets API.",
+						"Create a project and enable the Google Sheets API, and the Google Slides API if you export slides.",
 						"Configure the consent screen for external users, add yourself as a test user, then publish it to avoid signing in again every week.",
 						"Create an OAuth client ID for a desktop app and paste its ID and secret below.",
 						(li) => {
 							li.appendText("Sign in. Block Draw only asks for ");
 							li.createEl("code", { text: GOOGLE_SCOPE.replace("https://www.googleapis.com/auth/", "") });
-							li.appendText(", which gives access to the spreadsheets it creates and nothing else in your Drive.");
+							li.appendText(", which gives access to the spreadsheets and presentations it creates and nothing else in your Drive.");
 						},
 					],
 				),

@@ -141,7 +141,26 @@ export function suggestedProperties(elements: readonly DrawElement[], block: Blo
 
 /* --------------------------------------------------------------- exports */
 
-const slug = (s: string) => s.trim().replace(/[^\p{L}\p{N}]+/gu, "_").replace(/^_+|_+$/g, "") || "x";
+/** Text as part of a Turtle name: letters and digits, without the few (², ½, ①…) that names may not hold. */
+const slug = (s: string) => s.trim().replace(/[^\p{L}\p{N}]+|[ª²³µ¹º¼½¾\u2460-\u2BFF]+/gu, "_").replace(/^_+|_+$/g, "") || "x";
+
+/** Turtle names by what they stand for. Two things whose names look alike once slugged ("C++", "C#") stay apart. */
+function turtleNames(): (prefix: string, text: string) => string {
+	const names = new Map<string, string>();
+	const used = new Set<string>();
+	return (prefix, text) => {
+		const key = `${prefix} ${text}`;
+		let name = names.get(key);
+		if (!name) {
+			const base = prefix + slug(text);
+			name = base;
+			for (let n = 2; used.has(name); n++) name = `${base}_${n}`;
+			used.add(name);
+			names.set(key, name);
+		}
+		return `bd:${name}`;
+	};
+}
 
 /** The ontology as data: schema (object and link types) and instances (objects and links). */
 export function ontologyJson(elements: readonly DrawElement[]): unknown {
@@ -162,7 +181,7 @@ export function ontologyJson(elements: readonly DrawElement[]): unknown {
 	};
 }
 
-const ttl = (s: string) => `"${s.replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\n/g, "\\n")}"`;
+const ttl = (s: string) => `"${s.replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\r?\n|\r/g, "\\n")}"`;
 
 /** The ontology as RDF Turtle: OWL classes and object properties, then the individuals. */
 export function ontologyTurtle(elements: readonly DrawElement[]): string {
@@ -174,18 +193,19 @@ export function ontologyTurtle(elements: readonly DrawElement[]): string {
 		"@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .",
 		"",
 	];
+	const name = turtleNames();
 	const props = new Set<string>();
 	for (const t of o.types) {
-		out.push(`bd:${slug(t.name)} a owl:Class ; rdfs:label ${ttl(t.name)} .`);
+		out.push(`${name("", t.name)} a owl:Class ; rdfs:label ${ttl(t.name)} .`);
 		for (const p of t.properties) {
 			if (props.has(p.name)) continue;
 			props.add(p.name);
-			out.push(`bd:p_${slug(p.name)} a owl:DatatypeProperty ; rdfs:label ${ttl(p.name)} .`);
+			out.push(`${name("p_", p.name)} a owl:DatatypeProperty ; rdfs:label ${ttl(p.name)} .`);
 		}
 	}
 	const rels = new Set<string>();
 	for (const l of o.linkTypes) {
-		const id = `bd:r_${slug(l.label)}`;
+		const id = name("r_", l.label);
 		if (rels.has(id)) continue;
 		rels.add(id);
 		out.push(`${id} a owl:ObjectProperty ; rdfs:label ${ttl(l.label)} .`);
@@ -193,15 +213,15 @@ export function ontologyTurtle(elements: readonly DrawElement[]): string {
 	out.push("");
 	const blocks = elements.filter(isBlock);
 	for (const b of blocks) {
-		const lines = [`bd:o_${slug(b.id)} a bd:${slug(typeOf(b))}`, `rdfs:label ${ttl(b.title.trim())}`];
+		const lines = [`${name("o_", b.id)} a ${name("", typeOf(b))}`, `rdfs:label ${ttl(b.title.trim())}`];
 		if (b.description.trim()) lines.push(`rdfs:comment ${ttl(b.description.trim())}`);
-		for (const [k, v] of b.properties ?? []) lines.push(`bd:p_${slug(k)} ${ttl(v)}`);
+		for (const [k, v] of b.properties ?? []) lines.push(`${name("p_", k)} ${ttl(v)}`);
 		out.push(lines.join(" ;\n  ") + " .");
 	}
 	const known = new Set(blocks.map((b) => b.id));
 	for (const c of elements) {
 		if (!isConnector(c) || !known.has(c.from.id) || !known.has(c.to.id)) continue;
-		out.push(`bd:o_${slug(c.from.id)} bd:r_${slug(c.label.trim().split("\n")[0] || "links to")} bd:o_${slug(c.to.id)} .`);
+		out.push(`${name("o_", c.from.id)} ${name("r_", c.label.trim().split("\n")[0] || "links to")} ${name("o_", c.to.id)} .`);
 	}
 	return out.join("\n") + "\n";
 }

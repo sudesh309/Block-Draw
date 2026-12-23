@@ -56,7 +56,8 @@ export class LinkPickerModal extends SuggestModal<LinkOption> {
 						kind: "other-frame",
 						label: `${file.basename} › ${f.title || "Frame"}`,
 						detail: "Frame in another drawing",
-						link: `[[${linktext}#${f.title || f.id}]]`,
+						// a title with characters a link cannot hold is linked by its id instead
+						link: `[[${linktext}#${f.title && !/[#^|[\]\n]/.test(f.title) ? f.title : f.id}]]`,
 					});
 				}
 			} catch {
@@ -103,6 +104,8 @@ export class LinkPickerModal extends SuggestModal<LinkOption> {
 				.sort((a, b) => (b.match?.score ?? 0) - (a.match?.score ?? 0));
 			if (/^[a-z][a-z0-9+.-]*:\/\/\S+$/i.test(q) || /^mailto:\S+$/i.test(q)) {
 				result.unshift({ kind: "url", label: q, detail: "Open this URL", link: q });
+			} else if (/^www\.[^\s/]+\.\S+$/i.test(q)) {
+				result.unshift({ kind: "url", label: q, detail: "Open this URL", link: `https://${q}` });
 			} else if (!result.some((o) => o.label.toLowerCase() === q.toLowerCase())) {
 				result.push({ kind: "text", label: q, detail: "Link to a note with this name", link: `[[${q.replace(/^\[\[|\]\]$/g, "")}]]` });
 			}

@@ -89,8 +89,8 @@ export class GraphPanel {
 	}
 
 	update(): void {
-		if (!this.isOpen()) return;
 		const ed = this.ed;
+		if (!this.isOpen() || ed.pointer.isBusy()) return; // while dragging, once at the end is enough
 		const selKey = ed.selectedBlocks().map((b) => b.id).join(",");
 		if (this.seen === ed.elements && this.selKey === selKey) return;
 		this.seen = ed.elements;
@@ -111,7 +111,7 @@ export class GraphPanel {
 				const b = el("button", "bd-graph-button", row, text);
 				b.type = "button";
 				b.title = title;
-				ed.listen(b, "click", () => {
+				b.addEventListener("click", () => {
 					run();
 					ed.root.focus({ preventScroll: true });
 				});
@@ -129,7 +129,7 @@ export class GraphPanel {
 			r.classList.toggle("is-disabled", !path);
 			el("span", "bd-graph-label", r, label);
 			el("span", "bd-graph-meta", r, meta);
-			if (path) ed.listen(r, "click", () => this.highlight(key, label, path));
+			if (path) r.addEventListener("click", () => this.highlight(key, label, path));
 		};
 
 		const c = s.critical;

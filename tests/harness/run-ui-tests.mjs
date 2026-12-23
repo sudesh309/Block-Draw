@@ -2264,6 +2264,175 @@ test("relayout() wraps the text again after the fonts changed", async () => {
 	await page.evaluate(() => window.bd.setTextMeasure(null));
 });
 
+/* --------------------------------- found by the whole-plugin review (0.13.0) */
+
+/** Pastes text the way the browser sends it. */
+const pasteText = (text) =>
+	page.evaluate((text) => {
+		const ed = window.bd.editor;
+		ed.root.focus();
+		const data = new DataTransfer();
+		data.setData("text/plain", text);
+		ed.root.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }));
+	}, text);
+/** Three blocks a, b (linked) and c, in a frame f with a and b in it. */
+const loadScene = () =>
+	page.evaluate(() => {
+		const b = (id, x, y, frameId) => ({ id, type: "block", x, y, width: 100, height: 60, title: id, frameId });
+		window.bd.load(
+			JSON.stringify({
+				type: "block-draw",
+				version: 1,
+				elements: [
+					{ id: "f", type: "frame", x: 0, y: 0, width: 400, height: 200, title: "F" },
+					b("a", 40, 40, "f"),
+					b("b", 240, 100, "f"),
+					b("c", 600, 300, null),
+					{ id: "l", type: "connector", from: { id: "a" }, to: { id: "b" } },
+				],
+			}),
+		);
+		window.bd.editor.root.focus();
+	});
+const at = (id) => page.evaluate((id) => (({ x, y }) => ({ x, y }))(window.bd.editor.byId.get(id)), id);
+
+test("pasting: damaged clipboard data is repaired, and a copy from elsewhere lands in view", async () => {
+	await loadScene();
+	await frame();
+	await pasteText(JSON.stringify({ type: "block-draw/clipboard", version: 1, elements: [{ id: "x", type: "block", title: "bare" }, { id: "y", type: "what" }, 7] }));
+	await frame();
+	const bare = (await els()).find((e) => e.title === "bare");
+	assert.ok(bare?.style && bare.width > 0, "defaults are filled in");
+	assert.equal((await els()).length, 6);
+
+	const payload = JSON.stringify({ type: "block-draw/clipboard", version: 1, elements: [{ id: "far", type: "block", x: 90000, y: 90000, width: 100, height: 60, title: "far" }] });
+	await pasteText(payload);
+	await pasteText(payload);
+	await frame();
+	const far = (await els()).filter((e) => e.title === "far");
+	assert.equal(far.length, 2);
+	assert.notDeepEqual([far[0].x, far[0].y], [far[1].x, far[1].y], "a second paste does not cover the first");
+	for (const b of far) {
+		const p = await toScreen(b);
+		assert.ok(p.x > 0 && p.x < 1280 && p.y > 0 && p.y < 800, `in view, at ${p.x},${p.y}`);
+	}
+});
+
+test("cutting only a link leaves it: there would be nothing to paste", async () => {
+	await loadScene();
+	await page.evaluate(() => {
+		const ed = window.bd.editor;
+		ed.setSelection(["l"]);
+		ed.root.dispatchEvent(new ClipboardEvent("cut", { clipboardData: new DataTransfer(), bubbles: true, cancelable: true }));
+	});
+	await frame();
+	assert.equal((await els()).some((e) => e.id === "l"), true);
+});
+
+test("during a drag, editing keys do nothing, and Esc puts back the drawing and the selection", async () => {
+	await loadScene();
+	await frame();
+	const before = await els();
+	const c = await centerOf("c");
+	await page.mouse.move(c.x, c.y);
+	await page.mouse.down();
+	await page.mouse.move(c.x + 60, c.y + 60, { steps: 4 });
+	await page.keyboard.press("Delete");
+	await page.keyboard.press("Control+d");
+	await frame();
+	assert.equal((await els()).length, before.length, "nothing deleted or duplicated halfway");
+	await page.keyboard.press("Escape");
+	await page.mouse.up();
+	await frame();
+	assert.deepEqual(await els(), before);
+
+	await page.keyboard.down("Alt");
+	await page.mouse.move(c.x, c.y);
+	await page.mouse.down();
+	await page.mouse.move(c.x + 60, c.y + 60, { steps: 4 });
+	await page.keyboard.up("Alt");
+	await page.keyboard.press("Escape");
+	await page.mouse.up();
+	await frame();
+	assert.deepEqual(await els(), before);
+	assert.deepEqual(await sel(), ["c"], "the block itself is selected again, not its removed copy");
+});
+
+test("a drawing that changes on disk during a drag stays as it was loaded", async () => {
+	await loadScene();
+	await frame();
+	const c = await centerOf("c");
+	await page.mouse.move(c.x, c.y);
+	await page.mouse.down();
+	await page.mouse.move(c.x + 60, c.y + 60, { steps: 4 });
+	await page.evaluate(() => window.bd.editor.load(window.bd.editor.elements.filter((e) => e.id === "a"), { resetHistory: false, fit: false }));
+	await page.mouse.move(c.x + 90, c.y + 90, { steps: 2 });
+	await page.keyboard.press("Escape");
+	await page.mouse.up();
+	await frame();
+	assert.deepEqual((await els()).map((e) => e.id), ["a"]);
+});
+
+test("a cancelled pan does not leave the grabbing cursor behind", async () => {
+	await page.keyboard.press("h");
+	await page.mouse.move(500, 400);
+	await page.mouse.down();
+	await page.mouse.move(540, 420, { steps: 2 });
+	await page.keyboard.press("Escape");
+	await page.mouse.up();
+	assert.equal(await page.evaluate(() => window.bd.editor.root.classList.contains("is-panning")), false);
+});
+
+test("aligning a frame together with its own blocks moves the blocks with it, once", async () => {
+	await loadScene();
+	await page.evaluate(() => {
+		const ed = window.bd.editor;
+		ed.setSelection(["f", "a", "b", "c"]);
+		ed.alignSelection("bottom"); // lowest edge: c, at 360
+	});
+	assert.deepEqual([(await at("f")).y, (await at("a")).y, (await at("b")).y, (await at("c")).y], [160, 200, 260, 300]);
+	await loadScene();
+	await page.evaluate(() => {
+		const ed = window.bd.editor;
+		ed.setSelection(["f", "a", "b"]);
+		ed.alignSelection("top");
+	});
+	assert.deepEqual([(await at("f")).y, (await at("a")).y, (await at("b")).y], [0, 40, 40], "only the frame and its blocks: the blocks line up inside it");
+});
+
+test("shortcuts work on a Cyrillic keyboard, also while presenting", async () => {
+	await loadScene();
+	await frame();
+	const press = (key, code, init = {}) => page.evaluate(([key, code, init]) => window.bd.editor.root.dispatchEvent(new KeyboardEvent("keydown", { key, code, bubbles: true, cancelable: true, ...init })), [key, code, init]);
+	await press("и", "KeyB");
+	assert.equal(await page.evaluate(() => window.bd.editor.tool), "block");
+	await press("м", "KeyV");
+	await page.evaluate(() => window.bd.editor.setSelection(["c"]));
+	await page.keyboard.press("Delete");
+	await press("я", "KeyZ", { ctrlKey: true });
+	assert.equal((await els()).some((e) => e.id === "c"), true, "Ctrl+Z undid the deletion");
+	await press("з", "KeyP");
+	await press("ы", "KeyS");
+	assert.equal(await page.evaluate(() => window.bd.editor.root.classList.contains("bd-stage-dark")), true);
+});
+
+test("open graph and ontology panels do not pile up listeners while the drawing changes", async () => {
+	await loadScene();
+	const counts = await page.evaluate(async () => {
+		const ed = window.bd.editor;
+		ed.toolbar.graph.toggle(true);
+		ed.toolbar.ontology.toggle(true);
+		ed.renderNow();
+		const before = ed.cleanup.length;
+		for (let i = 0; i < 20; i++) {
+			ed.updateElement("c", { title: `c${i}` });
+			ed.renderNow();
+		}
+		return [before, ed.cleanup.length];
+	});
+	assert.equal(counts[1], counts[0]);
+});
+
 test("the editor never requests anything from the network", async () => {
 	assert.deepEqual(external, [], `refused requests:\n${external.join("\n")}`);
 });

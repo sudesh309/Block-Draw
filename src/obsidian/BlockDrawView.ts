@@ -1,5 +1,6 @@
-import { Menu, Notice, Platform, TextFileView, type IconName, type WorkspaceLeaf } from "obsidian";
+import { Menu, Notice, Platform, TextFileView, type IconName, type TFile, type WorkspaceLeaf } from "obsidian";
 import { Editor } from "../editor/Editor";
+import { finishTyping } from "../editor/edits";
 import type { EditorHost, LinkPickOptions, MenuItemSpec } from "../editor/host";
 import type { EditorOptions, Viewport } from "../editor/types";
 import { createEmptyDrawing, DrawingParseError, parseDrawing, serializeDrawing } from "../model/file";
@@ -43,6 +44,14 @@ const MENU_ICONS: Record<string, IconName> = {
 /** Remembers the last viewport per file while Obsidian is running. */
 const viewportCache = new Map<string, Viewport>();
 
+function decoded(text: string): string {
+	try {
+		return decodeURIComponent(text);
+	} catch {
+		return text;
+	}
+}
+
 export class BlockDrawView extends TextFileView {
 	editor: Editor | null = null;
 	/** Tablet mode: keeps Obsidian's swipe gestures out of the drawing. */
@@ -80,10 +89,19 @@ export class BlockDrawView extends TextFileView {
 
 	async onClose(): Promise<void> {
 		this.rememberViewport();
+		if (this.editor) finishTyping(this.editor);
+		// Obsidian saves the file here, from getViewData(), so the editor must still be there.
+		await super.onClose();
 		this.touchGuard?.setEnabled(false);
 		this.touchGuard = null;
 		this.editor?.destroy();
 		this.editor = null;
+	}
+
+	/** The file leaves this view (closed, or another one opened in the tab): Obsidian saves it here. */
+	async onUnloadFile(file: TFile): Promise<void> {
+		if (this.editor) finishTyping(this.editor);
+		await super.onUnloadFile(file);
 	}
 
 	private ensureEditor(): Editor {
@@ -146,17 +164,23 @@ export class BlockDrawView extends TextFileView {
 	getViewData(): string {
 		// Never overwrite a file we could not read.
 		if (this.loadError || !this.editor) return this.rawData;
-		return serializeDrawing({ ...this.meta, elements: [...this.editor.getElements()] });
+		return (this.rawData = serializeDrawing({ ...this.meta, elements: [...this.editor.getElements()] }));
 	}
 
 	clear(): void {
 		this.meta = createEmptyDrawing();
-		this.editor?.load([], { resetHistory: true });
+		// No fit: the file is still set here, and its remembered viewport must stay as it was.
+		this.editor?.load([], { resetHistory: true, fit: false });
 	}
 
 	/** Current drawing (elements from the editor plus file metadata). */
 	getDrawing(): DrawingFile {
 		return { ...this.meta, elements: [...(this.editor?.getElements() ?? [])] };
+	}
+
+	/** Whether this view shows `file` right now: during a long export it may have been closed or switched. */
+	shows(file: TFile): boolean {
+		return this.editor !== null && !this.loadError && this.file === file;
 	}
 
 	/** Updates non-element file data (e.g. export info) and saves. */
@@ -196,10 +220,11 @@ export class BlockDrawView extends TextFileView {
 	private applySubpath(subpath: string): void {
 		const editor = this.editor;
 		if (!editor) return;
-		const ref = decodeURIComponent(subpath.replace(/^#\^?/, "")).trim();
+		const ref = subpath.replace(/^#\^?/, "").trim();
 		this.pendingSubpath = null;
 		if (!ref) return;
-		const frame = editor.findFrame(ref);
+		// As written first: a title such as "100% done" is not an encoded address.
+		const frame = editor.findFrame(ref) ?? editor.findFrame(decoded(ref));
 		if (frame) {
 			editor.whenSized(() => editor.navigateToFrame(frame.id, { remember: false, select: true, animate: false }));
 		} else {

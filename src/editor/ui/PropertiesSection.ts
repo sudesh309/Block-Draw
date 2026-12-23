@@ -14,7 +14,7 @@ export function typeSuggestions(ed: Editor, tagSection: HTMLElement): void {
 	const list = el("datalist", "", tagSection);
 	list.id = `bd-types-${++lists}`;
 	input.setAttribute("list", list.id);
-	ed.listen(input, "focus", () => {
+	input.addEventListener("focus", () => {
 		clearEl(list);
 		for (const t of buildOntology(ed.elements).types) if (t.name !== "Untyped") el("option", "", list).value = t.name;
 	});
@@ -62,12 +62,11 @@ export function propertiesSection(ed: Editor, parent: HTMLElement, id: string): 
 			const pair: [HTMLInputElement, HTMLInputElement] = [k, v];
 			rows.push(pair);
 			for (const input of pair) {
-				ed.listen(input, "keydown", (e) => {
-					const key = e as KeyboardEvent;
-					key.stopPropagation();
-					if (key.key === "Enter") input.blur();
+				input.addEventListener("keydown", (e) => {
+					e.stopPropagation();
+					if (e.key === "Enter") input.blur();
 				});
-				ed.listen(input, "change", () => save(current()));
+				input.addEventListener("change", () => save(current()));
 			}
 			if (!ed.options.readOnly) {
 				iconButton(row, "close", "Remove property", () => {
@@ -88,7 +87,7 @@ export function propertiesSection(ed: Editor, parent: HTMLElement, id: string): 
 		const actions = el("div", "bd-property-actions", body);
 		const add = el("button", "bd-property-add", actions, "+ Property");
 		add.type = "button";
-		ed.listen(add, "click", () => {
+		add.addEventListener("click", () => {
 			addRow("", "", true);
 			body.appendChild(actions);
 		});
@@ -96,7 +95,7 @@ export function propertiesSection(ed: Editor, parent: HTMLElement, id: string): 
 			const chip = el("button", "bd-property-suggest", actions, `+ ${name}`);
 			chip.type = "button";
 			chip.title = `Other ${b.tag.trim() || "untyped"} objects have “${name}”`;
-			ed.listen(chip, "click", () => {
+			chip.addEventListener("click", () => {
 				save([...current(), [name, ""]]);
 				render();
 				const inputs = body.querySelectorAll<HTMLInputElement>(".bd-property-value");

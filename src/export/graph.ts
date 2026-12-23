@@ -33,7 +33,7 @@ function model(file: DrawingFile): GraphModel {
 
 /** Block text on one line per paragraph: tag first (as «tag»), then the title. */
 function caption(b: BlockElement): string[] {
-	const lines = b.title.split("\n").map((l) => l.trim()).filter(Boolean);
+	const lines = b.title.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
 	if (b.tag.trim()) lines.unshift(`«${b.tag.trim()}»`);
 	return lines.length ? lines : [" "];
 }
@@ -53,7 +53,9 @@ const MERMAID_SHAPE: Record<BlockShape, [string, string]> = {
 	text: ["[", "]"],
 };
 
-const mermaidText = (s: string) => s.replace(/"/g, "#quot;").replace(/[<>]/g, (c) => (c === "<" ? "#lt;" : "#gt;"));
+const MERMAID_ENTITY: Record<string, string> = { '"': "#quot;", "<": "#lt;", ">": "#gt;", "#": "#35;" };
+/** A "1. " or "- " start would make Mermaid show "Unsupported markdown: list" instead: a no-break space prevents that. */
+const mermaidText = (s: string) => s.replace(/^(\d+[.)]|[-+*]|#+)\s/, "$1\u00a0").replace(/["<>#]/g, (c) => MERMAID_ENTITY[c]);
 
 export function toMermaid(file: DrawingFile, direction: "LR" | "TD" = "LR"): string {
 	const m = model(file);
@@ -77,7 +79,7 @@ export function toMermaid(file: DrawingFile, direction: "LR" | "TD" = "LR"): str
 		const dashed = c.style.strokeStyle !== "solid";
 		const body = dashed ? "-.-" : "--";
 		const arrow = `${start ? "<" : ""}${body}${end ? ">" : dashed ? "" : "-"}`;
-		const label = c.label.trim() ? `|"${mermaidText(c.label.trim().replace(/\n/g, " "))}"|` : "";
+		const label = c.label.trim() ? `|"${mermaidText(c.label.trim().replace(/\s+/g, " "))}"|` : "";
 		out.push(`  ${m.key.get(from)} ${arrow}${label} ${m.key.get(to)}`);
 	});
 	for (const b of [...m.frames.flatMap((f) => f.blocks), ...m.loose]) {
@@ -100,7 +102,7 @@ const DOT_SHAPE: Record<BlockShape, string> = {
 	text: 'plaintext, style=""',
 };
 
-const dotText = (s: string) => s.replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\n/g, "\\n");
+const dotText = (s: string) => s.replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\r?\n|\r/g, "\\n");
 
 export function toDot(file: DrawingFile, direction: "LR" | "TB" = "LR"): string {
 	const m = model(file);
@@ -145,7 +147,7 @@ const PLANTUML_SHAPE: Record<BlockShape, string> = {
 	text: "label",
 };
 
-const pumlText = (s: string) => s.replace(/"/g, "'").replace(/\n/g, "\\n");
+const pumlText = (s: string) => s.replace(/"/g, "'").replace(/\r?\n|\r/g, "\\n");
 
 export function toPlantUml(file: DrawingFile, direction: "LR" | "TD" = "LR"): string {
 	const m = model(file);
@@ -173,7 +175,9 @@ export function toPlantUml(file: DrawingFile, direction: "LR" | "TD" = "LR"): st
 
 /* ------------------------------------------------------------- GraphML */
 
-const xml = (s: string) => s.replace(/[<>&"']/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;", "'": "&apos;" })[c] as string);
+/** Escaped for XML, without the control characters XML does not allow. */
+// eslint-disable-next-line no-control-regex -- removes characters that are invalid in XML
+const xml = (s: string) => s.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, "").replace(/[<>&"']/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;", "'": "&apos;" })[c] as string);
 
 /** GraphML with nested graphs for frames; opens in yEd, Gephi, Cytoscape and NetworkX. */
 export function toGraphMl(file: DrawingFile): string {

@@ -218,6 +218,15 @@ test("vault trust prompt enables the plugin", async () => {
 		await page.keyboard.press("Escape");
 		await sleep(200);
 	}
+	// Newer versions open Settings in a window of its own, a moment later; dialogs would open in that window.
+	for (let i = 0; i < 10; i++) {
+		if (await page.evaluate(() => window.activeWindow !== window)) {
+			await page.evaluate(() => window.app.setting.close());
+			await waitFor(() => page.evaluate(() => window.activeWindow === window), "the settings window to close");
+			break;
+		}
+		await sleep(200);
+	}
 	print(`    Obsidian ${await page.evaluate(() => window.require("electron").ipcRenderer.sendSync("version"))}`);
 	const reg = await page.evaluate(() => ({
 		ext: window.app.viewRegistry.getTypeByExtension("blockdraw"),
@@ -341,6 +350,53 @@ test("reopening the file restores the drawing", async () => {
 	assert.equal(start.comment, "Confirm with design");
 	assert.equal(start.commentOpen, true);
 	assert.equal(await page.locator(".bd-comment-callout").count(), 1);
+});
+
+/** Titles of the blocks in a drawing on disk. */
+const titlesOnDisk = async (path) => JSON.parse(await readFile(path)).elements.filter((e) => e.type === "block").map((e) => e.title);
+/** Opens a new drawing made of one saved block, "Saved first". */
+async function savedDrawing(name) {
+	const path = `${name}.blockdraw`;
+	await page.evaluate(async (p) => {
+		await window.app.vault.create(p, '{"type":"block-draw","version":1,"elements":[]}');
+		await window.app.workspace.getLeaf("tab").openFile(window.app.vault.getAbstractFileByPath(p), { active: true });
+	}, path);
+	await waitFor(() => page.evaluate((p) => window.app.workspace.getActiveFile()?.path === p && !!document.querySelector(".bd-editor"), path), "the drawing");
+	await frame();
+	const r = await canvasRect();
+	await addBlock(r.left + 380, r.top + 260, "Saved first");
+	await waitFor(async () => (await titlesOnDisk(path)).includes("Saved first"), "the first save");
+	return path;
+}
+const closeActive = () => page.evaluate(() => window.app.workspace.getLeavesOfType("block-draw-view").find((l) => l.view.containerEl.isShown()).detach());
+
+test("closing a drawing right after an edit keeps every edit", async () => {
+	const path = await savedDrawing("Close early");
+	const r = await canvasRect();
+	await addBlock(r.left + 380, r.top + 460, "Just added");
+	await closeActive();
+	await sleep(3200); // past Obsidian's delayed save
+	assert.deepEqual(await titlesOnDisk(path), ["Saved first", "Just added"]);
+});
+
+test("closing a drawing, or opening another file in its tab, keeps the text being typed", async () => {
+	const closing = await savedDrawing("Close typing");
+	let r = await canvasRect();
+	await page.mouse.dblclick(r.left + 380, r.top + 460);
+	await frame();
+	await page.keyboard.type("Half typed");
+	await closeActive();
+	await sleep(3200);
+	assert.deepEqual(await titlesOnDisk(closing), ["Saved first", "Half typed"]);
+
+	const switching = await savedDrawing("Switch typing");
+	r = await canvasRect();
+	await page.mouse.dblclick(r.left + 380, r.top + 460);
+	await frame();
+	await page.keyboard.type("Half typed");
+	await page.evaluate(() => window.app.workspace.getLeavesOfType("block-draw-view").find((l) => l.view.containerEl.isShown()).openFile(window.app.vault.getAbstractFileByPath("Welcome.md")));
+	await sleep(3200);
+	assert.deepEqual(await titlesOnDisk(switching), ["Saved first", "Half typed"]);
 });
 
 test("a link with #Frame opens the drawing at that frame", async () => {
@@ -838,6 +894,110 @@ test("code block embeds render a live preview", async () => {
 	await shot("e2e-07-embed");
 });
 
+const embedTexts = () => page.$$eval(".markdown-preview-view .bd-embed", (all) => all.map((e) => [...e.querySelectorAll("svg text tspan")].map((t) => t.textContent).join(" ")));
+
+test("a note preview appears once its drawing exists, says so when it is renamed or deleted, and is drawn once after quick saves", async () => {
+	const make = (title) => JSON.stringify({ type: "block-draw", version: 1, elements: [{ id: "p", type: "block", x: 0, y: 0, width: 160, height: 80, title }] });
+	await page.evaluate(async () => {
+		const f = await window.app.vault.create("Embed late.md", "```blockdraw\nfile: Later.blockdraw\n```\n");
+		await window.app.workspace.getLeaf(false).openFile(f, { state: { mode: "preview" } });
+	});
+	await page.waitForSelector(".markdown-preview-view .bd-embed-error", { timeout: 10000 });
+	await page.evaluate(async (text) => {
+		await window.app.vault.create("Later.blockdraw", text); // returns nothing: a file object cannot leave the page
+	}, make("One"));
+	await waitFor(async () => (await embedTexts()).join() === "One", "the preview of the new drawing");
+	await page.evaluate(async (texts) => {
+		const f = window.app.vault.getAbstractFileByPath("Later.blockdraw");
+		await Promise.all(texts.map((t) => window.app.vault.modify(f, t)));
+	}, [make("Two"), make("Three"), make("Four")]);
+	await sleep(800);
+	assert.deepEqual(await embedTexts(), ["Four"]);
+	const rename = (from, to) =>
+		page.evaluate(async ([from, to]) => {
+			await window.app.vault.rename(window.app.vault.getAbstractFileByPath(from), to);
+		}, [from, to]);
+	await rename("Later.blockdraw", "Other.blockdraw");
+	await page.waitForSelector(".markdown-preview-view .bd-embed-error", { timeout: 10000 });
+	await rename("Other.blockdraw", "Later.blockdraw");
+	await waitFor(async () => (await embedTexts()).join() === "Four", "the preview once the name is back");
+	await page.evaluate(async () => {
+		await window.app.vault.delete(window.app.vault.getAbstractFileByPath("Later.blockdraw"));
+	});
+	await page.waitForSelector(".markdown-preview-view .bd-embed-error", { timeout: 10000 });
+	assert.deepEqual(await embedTexts(), []);
+});
+
+test("a link to a frame whose title holds a % opens the drawing at that frame", async () => {
+	await page.evaluate(async () => {
+		const elements = [
+			{ id: "f1", type: "frame", x: 0, y: 0, width: 400, height: 300, title: "First" },
+			{ id: "f2", type: "frame", x: 5000, y: 0, width: 400, height: 300, title: "100% done" },
+		];
+		await window.app.vault.create("Percent.blockdraw", JSON.stringify({ type: "block-draw", version: 1, elements }));
+		await window.app.workspace.openLinkText("Percent.blockdraw#100% done", "", true);
+	});
+	await waitFor(() => page.evaluate(() => [...(window.app.workspace.getLeavesOfType("block-draw-view").find((l) => l.view.file?.path === "Percent.blockdraw")?.view.editor?.selection ?? [])].join() === "f2"), "the frame to be selected");
+});
+
+test("a block links to a frame in another drawing whatever its title holds, and to a www address", async () => {
+	await page.evaluate(async () => {
+		const elements = [
+			{ id: "g1", type: "frame", x: 0, y: 0, width: 400, height: 300, title: "Plain" },
+			{ id: "g2", type: "frame", x: 5000, y: 0, width: 400, height: 300, title: "Phase #2 [draft] | v1" },
+		];
+		await window.app.vault.create("Odd titles.blockdraw", JSON.stringify({ type: "block-draw", version: 1, elements }));
+		const block = { id: "from", type: "block", x: 0, y: 0, width: 160, height: 80, title: "From" };
+		const f = await window.app.vault.create("Linking.blockdraw", JSON.stringify({ type: "block-draw", version: 1, elements: [block] }));
+		await window.app.workspace.getLeaf("tab").openFile(f, { active: true });
+	});
+	const linking = (use) =>
+		page.evaluate(
+			([use]) => {
+				const ed = window.app.workspace.getLeavesOfType("block-draw-view").find((l) => l.view.file?.path === "Linking.blockdraw").view.editor;
+				if (use === "edit") void ed.editLink("from");
+				const link = ed.byId.get("from").link;
+				if (use === "follow") ed.followLink("from", false); // opens in this tab: the block is gone after it
+				return link;
+			},
+			[use],
+		);
+	const pick = async (query, label) => {
+		await linking("edit");
+		await page.locator(".prompt input").fill(query);
+		await page.locator(".prompt .suggestion-title", { hasText: label }).first().click();
+		await sleep(200);
+		return linking("read");
+	};
+	assert.equal(await pick("www.example.com/docs", "www.example.com/docs"), "https://www.example.com/docs");
+	const link = await pick("Phase draft", "Phase #2 [draft] | v1");
+	assert.match(link, /#g2\]\]$/);
+	await linking("follow");
+	await waitFor(() => page.evaluate(() => [...(window.app.workspace.getLeavesOfType("block-draw-view").find((l) => l.view.file?.path === "Odd titles.blockdraw")?.view.editor?.selection ?? [])].join() === "g2"), "the frame in the other drawing");
+});
+
+test("copied Mermaid is drawn by Obsidian, whatever the titles hold", async () => {
+	await page.evaluate(async () => {
+		const b = (id, x, title) => ({ id, type: "block", x, y: 0, width: 160, height: 80, title });
+		const elements = [b("a", 0, "1. Order #1; C#"), b("b", 300, "- Dash"), b("c", 600, "# Head"), { id: "l", type: "connector", from: { id: "a" }, to: { id: "b" }, label: "2. next" }];
+		const f = await window.app.vault.create("Mermaid.blockdraw", JSON.stringify({ type: "block-draw", version: 1, elements }));
+		await window.app.plugins.plugins["block-draw"].exportFile(f, "mermaid");
+		const text = await window.app.vault.adapter.read("Mermaid.mmd");
+		const note = await window.app.vault.create("Mermaid.md", "```mermaid\n" + text + "```\n");
+		await window.app.workspace.getLeaf(false).openFile(note, { state: { mode: "preview" } });
+	});
+	// Newer versions of Obsidian ask once per vault before they draw Mermaid.
+	const allow = page.locator(".markdown-preview-view button", { hasText: "Allow" });
+	await page.locator(".markdown-preview-view .mermaid svg").or(allow).first().waitFor({ timeout: 20000 });
+	if (await allow.count()) await allow.first().click();
+	await page.waitForSelector(".markdown-preview-view .mermaid svg", { timeout: 20000 });
+	await sleep(500);
+	const shown = (await page.locator(".markdown-preview-view .mermaid svg").textContent()).replace(/\u00a0/g, " ");
+	await shot("e2e-15-mermaid");
+	for (const t of ["1. Order #1; C#", "- Dash", "# Head", "2. next"]) assert.ok(shown.includes(t), `“${t}” in ${shown.slice(-300)}`);
+	assert.ok(!/unsupported markdown/i.test(shown));
+});
+
 test("files that cannot be parsed are shown as an error and left untouched", async () => {
 	await page.evaluate(async () => {
 		const f = await window.app.vault.create("Broken.blockdraw", "{ this is not json");
@@ -971,7 +1131,9 @@ test("the plugin never asked Google's font hosts for anything itself", async () 
 /* -------------------------------------------------------------- runner */
 
 let failed = 0;
-for (const t of tests) {
+// ONLY=<text> runs just the tests whose name contains it (and the one that enables the plugin).
+const chosen = tests.filter((t, i) => i === 0 || !process.env.ONLY || t.name.includes(process.env.ONLY));
+for (const t of chosen) {
 	const before = errors.length;
 	currentTest = t.name;
 	try {
@@ -984,7 +1146,7 @@ for (const t of tests) {
 		if (SHOTS) await page.screenshot({ path: join(SHOTS, `e2e-FAILED-${t.name.replace(/[^a-z0-9]+/gi, "-")}.png`) }).catch(() => undefined);
 	}
 }
-print(`\n${tests.length - failed}/${tests.length} Obsidian e2e tests passed`);
+print(`\n${chosen.length - failed}/${chosen.length} Obsidian e2e tests passed`);
 await browser.close().catch(() => undefined);
 await bridge.close();
 shutdown();

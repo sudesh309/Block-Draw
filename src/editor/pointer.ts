@@ -77,7 +77,10 @@ export class PointerController {
 		const st = this.state;
 		if (!st) return false;
 		this.state = null;
-		if ((st.kind === "move" || st.kind === "resize" || st.kind === "bend") && st.moved) this.ed.setTransient(st.before.elements);
+		if ("before" in st && st.moved) {
+			this.ed.selection = new Set(st.before.selection); // Alt+drag had selected the copies
+			this.ed.setTransient(st.before.elements);
+		}
 		this.release();
 		this.ed.requestRender();
 		return true;
@@ -93,6 +96,7 @@ export class PointerController {
 	}
 
 	private release(): void {
+		this.ed.root.classList.remove("is-panning");
 		if (this.capturedId !== null) {
 			try {
 				this.ed.svg.releasePointerCapture(this.capturedId);
@@ -537,7 +541,6 @@ export class PointerController {
 		if (!st) return;
 		this.state = null;
 		this.release();
-		ed.root.classList.remove("is-panning");
 		const world = ed.clientToWorld(e.clientX, e.clientY);
 		if (e.pointerType === "touch" && (st.kind === "move" || st.kind === "marquee") && !st.moved) this.registerTap(e);
 
@@ -547,8 +550,6 @@ export class PointerController {
 				break;
 			case "erase":
 				eraseMarked(ed, st.marked);
-				break;
-			case "marquee":
 				break;
 			case "move": {
 				if (!st.moved) {
@@ -599,8 +600,6 @@ export class PointerController {
 				}
 				break;
 			}
-			case "pinch":
-				break;
 		}
 		ed.requestRender();
 	}

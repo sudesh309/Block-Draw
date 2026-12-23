@@ -1,5 +1,5 @@
 import { cameraPath, easeInOut } from "../geometry/cameraPath";
-import { center, clamp, type Point } from "../geometry/geom";
+import { center, clamp, intersects, type Point } from "../geometry/geom";
 import type { Bounds } from "../model/types";
 import { contentBounds } from "../render/scene";
 import type { Editor } from "./Editor";
@@ -98,6 +98,19 @@ export class ViewportController {
 		const zoom = clamp(Math.min(width / Math.max(b.width, 1), height / Math.max(b.height, 1)), MIN_ZOOM, maxZoom);
 		const c = center(b);
 		return { zoom, x: p.left + width / 2 - c.x * zoom, y: p.top + height / 2 - c.y * zoom };
+	}
+
+	/** The drawing point in the middle of the view. */
+	center(): Point {
+		const { width, height } = this.viewSize();
+		return this.screenToWorld({ x: width / 2, y: height / 2 });
+	}
+
+	/** Whether any of `b` is on screen now. */
+	overlaps(b: Bounds): boolean {
+		const { width, height } = this.viewSize();
+		const a = this.screenToWorld({ x: 0, y: 0 });
+		return intersects(b, { ...a, width: width / this.ed.vp.zoom, height: height / this.ed.vp.zoom });
 	}
 
 	/** Whether all of `b` is on screen in the view `vp`. */

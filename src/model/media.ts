@@ -14,13 +14,16 @@ export function readImage(v: unknown): string | null {
 	return typeof v === "string" && v.length <= MAX_IMAGE_CHARS && IMAGE_ADDRESS.test(v) ? v : null;
 }
 
+/** A cell's text; a hand-written file may hold plain numbers or true/false. */
+const readCell = (c: unknown): string => (typeof c === "string" || typeof c === "number" || typeof c === "boolean" ? String(c).slice(0, MAX_CELL_CHARS) : "");
+
 /** Rows of cells, every row as long as the longest; null when nothing usable is there. */
 export function readTable(v: unknown): string[][] | null {
 	if (!Array.isArray(v)) return null;
 	const rows: string[][] = [];
 	for (const row of v.slice(0, MAX_TABLE_ROWS)) {
 		if (!Array.isArray(row)) continue;
-		rows.push(row.slice(0, MAX_TABLE_COLUMNS).map((c) => (typeof c === "string" ? c.slice(0, MAX_CELL_CHARS) : "")));
+		rows.push(row.slice(0, MAX_TABLE_COLUMNS).map(readCell));
 	}
 	const width = Math.max(0, ...rows.map((r) => r.length));
 	if (!rows.length || !width) return null;

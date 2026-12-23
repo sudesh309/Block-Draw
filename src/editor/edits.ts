@@ -28,9 +28,17 @@ import {
 } from "../model/types";
 import { applyDrawingTheme, drawingThemeById, type DrawingThemeId } from "../model/themes";
 import { shortcut } from "./commands";
+import { isTextInput } from "./dom";
 import type { Editor } from "./Editor";
 
 /** Edits to the selection (delete, duplicate, move, order, align, distribute, styles, themes); each is one undo step. */
+
+/** Ends typing in progress (on the canvas or in a panel), so the text is in the drawing before it is saved. */
+export function finishTyping(ed: Editor): void {
+	ed.textEditor.commit();
+	const active = ed.doc.activeElement as HTMLElement | null;
+	if (active && isTextInput(active) && ed.root.contains(active)) active.blur();
+}
 
 export function deleteSelection(ed: Editor): void {
 	if (!ed.selection.size) return;
@@ -118,9 +126,16 @@ export function reverseConnector(ed: Editor, id: string): void {
 	});
 }
 
+/** Selected boxes to line up. A block moves with its selected frame already; when only such blocks are left over, they are lined up inside it. */
+function boxesToArrange(ed: Editor, atLeast: number): (BlockElement | FrameElement)[] {
+	const boxes = ed.selectedElements().filter(isBox);
+	const outer = boxes.filter((b) => !(isBlock(b) && b.frameId && ed.selection.has(b.frameId)));
+	return outer.length >= atLeast ? outer : boxes.filter((b) => !outer.includes(b));
+}
+
 /** Aligns selected boxes (blocks and frames). */
 export function alignSelection(ed: Editor, mode: "left" | "center" | "right" | "top" | "middle" | "bottom"): void {
-	const boxes = ed.elements.filter((e): e is BlockElement | FrameElement => isBox(e) && ed.selection.has(e.id));
+	const boxes = boxesToArrange(ed, 2);
 	if (boxes.length < 2) return;
 	const ub = unionBounds(boxes) as Bounds;
 	let next = ed.elements;
@@ -140,7 +155,7 @@ export function alignSelection(ed: Editor, mode: "left" | "center" | "right" | "
 }
 
 export function distributeSelection(ed: Editor, axis: "h" | "v"): void {
-	const boxes = ed.elements.filter((e): e is BlockElement | FrameElement => isBox(e) && ed.selection.has(e.id));
+	const boxes = boxesToArrange(ed, 3);
 	if (boxes.length < 3) return;
 	const sorted = [...boxes].sort((a, b) => (axis === "h" ? a.x - b.x : a.y - b.y));
 	const first = sorted[0];

@@ -66,8 +66,17 @@ function chordMatches(chord: Chord, press: KeyPress): boolean {
 	if ((press.ctrlKey || press.metaKey) !== chord.mod || press.altKey !== chord.alt) return false;
 	if (chord.shift && !press.shiftKey) return false;
 	if (chord.code) return press.code === chord.code;
-	const key = press.key.length === 1 ? press.key.toLowerCase() : press.key;
-	return key === chord.key;
+	return pressedKey(press) === chord.key;
+}
+
+/**
+ * The key as a table names it. On a keyboard for another script (Cyrillic, Greek, Hebrew…) a letter
+ * key counts as the Latin letter at its place, as in other apps, or no letter shortcut would work.
+ */
+export function pressedKey(press: Pick<KeyPress, "key" | "code">): string {
+	if (press.key.length !== 1) return press.key;
+	const latin = /^Key([A-Z])$/.exec(press.code)?.[1];
+	return latin && /[^\p{Script=Latin}\p{P}\p{S}\p{N}]/u.test(press.key) ? latin.toLowerCase() : press.key.toLowerCase();
 }
 
 export interface Keymap<C> {

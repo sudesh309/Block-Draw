@@ -61,7 +61,7 @@ export class OntologyPanel {
 	}
 
 	update(): void {
-		if (!this.isOpen() || this.seen === this.ed.elements) return;
+		if (!this.isOpen() || this.seen === this.ed.elements || this.ed.pointer.isBusy()) return;
 		this.seen = this.ed.elements;
 		const o = buildOntology(this.ed.elements);
 		const q = this.filter.value.trim().toLowerCase();
@@ -90,7 +90,7 @@ export class OntologyPanel {
 			el("span", "bd-ontology-verb", line, `${l.label} →`);
 			el("span", "bd-ontology-chip", line, l.target);
 			el("span", "bd-graph-meta", row, `${l.links.length} ${l.links.length === 1 ? "link" : "links"}`);
-			this.ed.listen(row, "click", () => this.reveal(l.links));
+			row.addEventListener("click", () => this.reveal(l.links));
 		}
 
 		const issues = o.issues.filter((i) => hit(i.text));
@@ -100,13 +100,12 @@ export class OntologyPanel {
 			const row = el("div", "bd-graph-item is-warning", this.body);
 			el("span", "bd-graph-label", row, i.text);
 			el("span", "bd-graph-meta", row, "Select them");
-			this.ed.listen(row, "click", () => this.reveal(i.ids));
+			row.addEventListener("click", () => this.reveal(i.ids));
 		}
 		el("div", "bd-graph-note", this.body, `A block's Type is its object type; add properties in the side panel. ${shortcut("ontology")} opens this panel.`);
 	}
 
 	private typeRow(t: ObjectType, q: string): void {
-		const ed = this.ed;
 		const row = el("div", "bd-ontology-type", this.body);
 		const head = el("div", "bd-graph-item bd-ontology-type-head", row);
 		const dot = el("span", "bd-ontology-dot", head);
@@ -122,7 +121,7 @@ export class OntologyPanel {
 			this.update();
 		});
 		caret.classList.add("bd-ontology-caret");
-		ed.listen(head, "click", () => this.reveal(t.objects));
+		head.addEventListener("click", () => this.reveal(t.objects));
 		head.title = `Select the ${t.objects.length} ${t.name} ${t.objects.length === 1 ? "object" : "objects"}`;
 		if (!expanded) return;
 		const list = el("div", "bd-ontology-props", row);

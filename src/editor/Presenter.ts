@@ -1,3 +1,4 @@
+import { pressedKey } from "../kernel/commands";
 import { parseFrameLink } from "../model/links";
 import type { DependencyTrace } from "../model/graph";
 import { isBlock, isConnector, type Bounds } from "../model/types";
@@ -123,9 +124,7 @@ export class Presenter {
 		const req = ed.root.requestFullscreen?.bind(ed.root);
 		if (req) {
 			req()
-				.then(() => {
-					this.enteredFullscreen = true;
-				})
+				.then(() => (this.active ? void (this.enteredFullscreen = true) : ed.doc.exitFullscreen())) // it may have ended already
 				.catch(() => undefined);
 		}
 		ed.focus();
@@ -168,7 +167,7 @@ export class Presenter {
 
 	/** Keyboard handling while presenting; returns true when the key was used. */
 	handleKey(e: KeyboardEvent): boolean {
-		const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+		const key = pressedKey(e);
 		switch (key) {
 			case "ArrowRight":
 			case "ArrowDown":

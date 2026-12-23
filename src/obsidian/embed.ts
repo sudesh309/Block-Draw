@@ -1,7 +1,7 @@
-import { Keymap, MarkdownRenderChild, TFile, type MarkdownPostProcessorContext } from "obsidian";
+import { Keymap, MarkdownRenderChild, TFile, type MarkdownPostProcessorContext, type TAbstractFile } from "obsidian";
 import { parseDrawing } from "../model/file";
 import { parseLink } from "../model/links";
-import { isFrame } from "../model/types";
+import { FILE_EXTENSION, isFrame } from "../model/types";
 import { SCREEN_THEME } from "../render/colors";
 import { sceneToSvg } from "../render/scene";
 import { toDom } from "../render/vnode";
@@ -36,6 +36,8 @@ export function parseEmbedOptions(source: string): { file: string; frame: string
 
 class DrawingEmbed extends MarkdownRenderChild {
 	private file: TFile | null = null;
+	/** Counts renders: one that is overtaken by a newer one while it reads the file shows nothing. */
+	private latest = 0;
 
 	constructor(
 		private readonly plugin: BlockDrawHost,
@@ -53,40 +55,52 @@ class DrawingEmbed extends MarkdownRenderChild {
 				if (this.file && f.path === this.file.path) void this.render();
 			}),
 		);
+		// The drawing may appear, move or go away while the note is open.
+		const moved = (f: TAbstractFile) => {
+			if (f === this.file || (f instanceof TFile && f.extension === FILE_EXTENSION && !this.file)) void this.render();
+		};
+		const { vault } = this.plugin.app;
+		this.registerEvent(vault.on("create", moved));
+		this.registerEvent(vault.on("rename", moved));
+		this.registerEvent(vault.on("delete", moved));
 	}
 
 	private async render(): Promise<void> {
+		const turn = ++this.latest;
 		const el = this.containerEl;
 		const app = this.plugin.app;
 		const opts = parseEmbedOptions(this.source);
-		el.empty();
+		const fail = (text: string) => {
+			if (turn !== this.latest) return;
+			el.empty();
+			el.createDiv({ cls: "bd-embed-error", text: `Block Draw: ${text}` });
+		};
+		this.file = null;
 		if (!opts.file) {
-			el.createDiv({ cls: "bd-embed-error", text: "Block Draw: add a line like “file: My drawing.blockdraw”." });
-			return;
+			return fail("add a line like “file: My drawing.blockdraw”.");
 		}
 		const target = app.metadataCache.getFirstLinkpathDest(opts.file, this.sourcePath) ?? app.vault.getAbstractFileByPath(opts.file);
 		if (!(target instanceof TFile)) {
-			el.createDiv({ cls: "bd-embed-error", text: `Block Draw: “${opts.file}” was not found.` });
-			return;
+			return fail(`“${opts.file}” was not found.`);
 		}
 		this.file = target;
 		let drawing;
 		try {
 			drawing = parseDrawing(await app.vault.cachedRead(target));
 		} catch (e) {
-			el.createDiv({ cls: "bd-embed-error", text: `Block Draw: ${(e as Error).message}` });
-			return;
+			return fail((e as Error).message);
 		}
 		let frameId: string | null = null;
 		if (opts.frame) {
 			const needle = opts.frame.toLowerCase();
 			const frame = drawing.elements.find((e) => isFrame(e) && (e.id === opts.frame || e.title.toLowerCase() === needle));
 			if (!frame) {
-				el.createDiv({ cls: "bd-embed-error", text: `Block Draw: no frame named “${opts.frame}” in ${target.basename}.` });
-				return;
+				return fail(`no frame named “${opts.frame}” in ${target.basename}.`);
 			}
 			frameId = frame.id;
 		}
+		if (turn !== this.latest) return;
+		el.empty();
 		const wrap = el.createDiv({ cls: "bd-embed" });
 		const { node } = sceneToSvg(drawing.elements, { theme: SCREEN_THEME, frameId, background: false, padding: 16 });
 		const svg = toDom(node) as SVGSVGElement;
@@ -96,7 +110,7 @@ class DrawingEmbed extends MarkdownRenderChild {
 		wrap.appendChild(svg);
 		wrap.createSpan({ cls: "bd-embed-caption", text: frameId ? `${target.basename} › ${opts.frame}` : target.basename });
 		wrap.setAttr("aria-label", `Open ${target.basename}`);
-		this.registerDomEvent(wrap, "click", (evt) => {
+		wrap.addEventListener("click", (evt) => {
 			const sub = opts.frame ? `#${opts.frame}` : "";
 			void app.workspace.openLinkText(target.path + sub, this.sourcePath, Keymap.isModEvent(evt));
 		});
