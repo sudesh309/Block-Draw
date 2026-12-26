@@ -167,7 +167,7 @@ The difference: a description is part of the block's content, while a comment st
 
 | Theme | Look |
 | --- | --- |
-| 3D | Soft board-room colors, navy lines, raised 3D blocks and links |
+| 3D | Soft colors, navy lines, raised 3D blocks and links |
 | Minimal | White and grey, fine lines, flat |
 | Futuristic | Deep navy tiles with neon edges and glow, in 3D |
 | Classic | The original pastel colors, flat |
@@ -182,23 +182,13 @@ Themes keep your color coding: blocks that shared a color before still share one
 
 ### Fonts
 
-Choose from the **10 most used fonts in the world for business presentations** in the properties panel under **Text** (applied to block **Titles**, **Descriptions**, **Tags**, and **Links**):
-- **Inter**: Modern tech & clean digital UI standard (default)
-- **Segoe UI**: Microsoft corporate & enterprise standard (PowerPoint / Office)
-- **Roboto**: Google & Android clean geometric standard
-- **Arial / Helvetica**: Universal corporate boardroom classic
-- **Calibri**: Microsoft PowerPoint & Office classic default for 16+ years
-- **Aptos**: Microsoft 365 modern presentation default
-- **Open Sans**: High-legibility slide decks & consulting reports
-- **Montserrat**: High-impact startup pitch decks & geometric headings
-- **Lato**: Warm corporate & management consulting favorite
-- **Georgia**: Authoritative digital editorial & executive prestige serif
+There are ten fonts to choose from in the properties panel under **Text**: Inter (the default), Segoe UI, Roboto, Arial / Helvetica, Calibri, Aptos, Open Sans, Montserrat, Lato and Georgia. The font applies to a block's title, description and type, and to the labels on links.
 
 Segoe UI, Arial / Helvetica, Calibri, Aptos and Georgia are system fonts that come with Windows, macOS or Office. **Inter, Roboto, Open Sans, Montserrat and Lato** are web fonts: Block Draw uses them when they are installed on your device, and otherwise falls back to a similar system font (the picker says so under the list). To have them everywhere, turn on **Settings → Block Draw → Load web fonts from Google Fonts**. This is off by default, and while it is off Block Draw never contacts Google for fonts. When it is on, the fonts are downloaded as they are needed, the text of every open drawing is measured and wrapped again once they arrive, and SVG files you export import them too. PNG images always use the fonts installed on your device, because an image cannot load fonts.
 
 ## Presenting
 
-![Presenting: the dependency spotlight shows upstream and downstream data flow across three frames](images/presentation.png)
+![Presenting: the dependency spotlight shows upstream and downstream data flow across two frames](images/presentation.png)
 
 Press **P** (or the toolbar's screen icon, or *Present drawing* in the command palette). The drawing goes full screen with every panel hidden: first an overview of the whole drawing, then one slide per frame, in the frames panel's order.
 
@@ -233,7 +223,7 @@ The bar at the bottom shows the slide number and the time since you started. It 
 
 - **Dependency tracing**: select a block and press **T** (or right-click → *Trace dependencies*). Blocks it depends on glow amber (upstream, against the arrows), blocks that depend on it glow green (downstream, along the arrows), the paths between them animate, and everything else fades. The hint bar counts both sides. Cycles are handled. Esc clears it.
 - **Animated flow**: set a connector's **Effect** to **Flow** and dashes march along it, on the canvas and in embedded previews (static in exported images). The dashes follow the arrowheads: toward the end when the arrow is at the end (or there is none), toward the start when the arrow is only at the start. A link with arrowheads at **both** ends is drawn as two parallel lanes whose dashes move in opposite directions. The same applies while a trace animates a link. Respects the system's reduced-motion setting.
-- **Tags**: give a block a technology or role in the **Tag** field (“Service · Java”, “Queue · Kafka”, “PostgreSQL”). It is shown in small capitals above the title, like a C4 stereotype, and exported in the JSON (`tag`) and in the workbook's Blocks tab.
+- **Types**: give a block a technology or role in the **Type** field (“Service · Java”, “Queue · Kafka”, “PostgreSQL”). It is shown in small capitals above the title, like a C4 stereotype, and exported in the JSON (`tag`) and in the workbook's Blocks tab.
 
 ## Exporting
 

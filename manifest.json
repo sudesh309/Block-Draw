@@ -3,7 +3,7 @@
 	"name": "Block Draw",
 	"version": "0.13.0",
 	"minAppVersion": "1.5.0",
-	"description": "Draw block diagrams with titled blocks, connections and frames that link to each other. Export to JSON, Google Sheets (one tab per frame) or Excel.",
+	"description": "Draw block diagrams and keep them next to your notes. Show them in a note, present them frame by frame, or export to PNG, SVG, Excel, Google Slides, Google Sheets or Mermaid.",
 	"author": "sudesh309",
 	"authorUrl": "https://github.com/sudesh309",
 	"isDesktopOnly": false
