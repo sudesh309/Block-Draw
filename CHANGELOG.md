@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.13.1
+
+No change to how the plugin works. The plugin page is rewritten as a plain guide that follows one example from the first block to an export, with new screenshots, and the short description is clearer.
+
 ## 0.13.0
 
 Presentation mode, reworked for boardroom use. The motion now explains the architecture and the data flow, and the decoration is gone:
