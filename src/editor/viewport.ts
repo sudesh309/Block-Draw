@@ -20,6 +20,9 @@ export class ViewportController {
 	/** View change requested before the canvas had a size (applied on first layout). */
 	private pendingView: (() => void) | null = null;
 
+	/** Width at the right edge that a panel covers. */
+	covered = 0;
+
 	constructor(private readonly ed: Editor) {}
 
 	/**
@@ -92,7 +95,7 @@ export class ViewportController {
 	/** Viewport that shows `b` centered in the space left inside the padding. */
 	viewportFor(b: Bounds, padding: number | Insets = 48, maxZoom = 2): Viewport {
 		const size = this.viewSize();
-		const p = typeof padding === "number" ? { top: padding, right: padding, bottom: padding, left: padding } : padding;
+		const p = typeof padding === "number" ? { top: padding, right: padding + this.covered, bottom: padding, left: padding } : padding;
 		const width = size.width - p.left - p.right;
 		const height = size.height - p.top - p.bottom;
 		const zoom = clamp(Math.min(width / Math.max(b.width, 1), height / Math.max(b.height, 1)), MIN_ZOOM, maxZoom);
@@ -103,7 +106,7 @@ export class ViewportController {
 	/** The drawing point in the middle of the view. */
 	center(): Point {
 		const { width, height } = this.viewSize();
-		return this.screenToWorld({ x: width / 2, y: height / 2 });
+		return this.screenToWorld({ x: (width - this.covered) / 2, y: height / 2 });
 	}
 
 	/** Whether any of `b` is on screen now. */
@@ -133,6 +136,14 @@ export class ViewportController {
 			return;
 		}
 		this.zoomToBounds(b, { animate: opts.animate, maxZoom: opts.maxZoom ?? 1 });
+	}
+
+	/** Whether the whole drawing is shown as zoomToFit() shows it, or is about to be. */
+	isFitted(): boolean {
+		const b = contentBounds(this.ed.elements);
+		if (!b || this.animation !== null) return !!b;
+		const [want, vp] = [this.viewportFor(b, 48, 1), this.ed.vp];
+		return Math.abs(want.x - vp.x) + Math.abs(want.y - vp.y) < 2 && Math.abs(want.zoom - vp.zoom) < 0.001;
 	}
 
 	zoomToSelection(): void {

@@ -101,6 +101,8 @@ function elbowThrough(from: RouteEndpoint, to: RouteEndpoint, via: readonly Poin
 		options.push(
 			[{ x: b.x, y: a.y }, { x: a.x, y: b.y }].map((corner) => {
 				const path = simplifyPolyline([a, corner, b]);
+				// a waypoint exactly where the link leaves its block: nothing to travel, no direction
+				if (path.length < 2) return { corner, first: { x: 0, y: 0 }, last: { x: 0, y: 0 }, bends: 0 };
 				return {
 					corner,
 					first: direction(path[0], path[1]),

@@ -3,7 +3,7 @@ import type { Capability } from "../kernel/settings";
 import { parseDrawing, serializeDrawing } from "../model/file";
 import type { DrawingFile } from "../model/types";
 import type { BlockDrawView } from "./BlockDrawView";
-import { copyJson, copyMermaid, exportGoogleSheets, exportGoogleSlides, exportGraphFile, exportOntologyFile, exportJsonFile, exportPngFile, exportSvgFile, exportXlsxFile, type ExportContext } from "./exports";
+import { copyDiagramText, copyJson, copyMermaid, exportGoogleSheets, exportGoogleSlides, exportGraphFile, exportOntologyFile, exportJsonFile, exportPngFile, exportSvgFile, exportXlsxFile, type ExportContext } from "./exports";
 
 export interface ExportJob {
 	file: TFile;
@@ -142,6 +142,13 @@ export const EXPORTERS = {
 		command: { id: "copy-mermaid", name: "Copy as Mermaid for a note" },
 		menus: ["view"],
 		run: (_ctx, { drawing }) => copyMermaid(drawing),
+	},
+	"copy-text": {
+		label: "Copy as text for a note",
+		icon: "code",
+		command: { id: "copy-text", name: "Copy as diagram text for a note" },
+		menus: ["view"],
+		run: (_ctx, { drawing }) => copyDiagramText(drawing),
 	},
 	dot: {
 		label: "Export Graphviz DOT (.dot)",

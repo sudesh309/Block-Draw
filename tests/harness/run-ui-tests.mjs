@@ -2433,6 +2433,124 @@ test("open graph and ontology panels do not pile up listeners while the drawing 
 	assert.equal(counts[1], counts[0]);
 });
 
+/* ------------------------------------------------------------ text panel */
+
+const typed = () => page.evaluate(() => new Promise((r) => setTimeout(r, 450)));
+const source = () => page.inputValue(".bd-text-source");
+const titles = async () => (await els()).filter((e) => e.type === "block").map((e) => e.title);
+
+test("text panel: typing draws the diagram, keeps the indentation in a frame, and is one undo step", async () => {
+	await page.keyboard.press("Shift+T");
+	await page.keyboard.type("frame Placing an order\nShop website [Next.js] -> Order service [Go]: checkout\nOrder service -> Orders [PostgreSQL] (database)\n");
+	await typed();
+	assert.deepEqual(await titles(), ["Shop website", "Order service", "Orders"]);
+	const id = (await els()).find((e) => e.title === "Orders").id;
+	await page.keyboard.type("Order service ..> Paid orders [Queue]: paid\nPaid orders -> Warehouse, Confirmation email");
+	await typed();
+	const list = await els();
+	const f = list.find((e) => e.type === "frame");
+	assert.ok(list.filter((e) => e.type === "block").every((b) => b.frameId === f.id));
+	assert.equal(list.find((e) => e.title === "Orders").id, id, "a block keeps its identity while typing goes on");
+	assert.match(await page.textContent(".bd-text-status"), /^6 blocks · 5 links$/);
+	await page.waitForTimeout(400);
+	await shot("text-panel");
+	await page.keyboard.press("Escape");
+	await page.keyboard.press("Control+z");
+	await frame();
+	assert.deepEqual(await els(), []);
+	assert.equal(await source(), "");
+	await page.keyboard.press("Control+Shift+z");
+	await frame();
+	assert.equal((await titles()).length, 6);
+	assert.match(await source(), /^frame Placing an order\n {2}Shop website \[Next\.js\]\n/);
+});
+
+test("text panel: follows the canvas, and a move leaves the text as it was typed", async () => {
+	await page.keyboard.press("Shift+T");
+	await page.keyboard.type("# my note\nA -> B");
+	await typed();
+	await page.waitForTimeout(400); // the view moves to the new diagram
+	const b = (await els()).find((e) => e.title === "B");
+	const c = await centerOf(b.id);
+	await drag(c, { x: c.x, y: c.y + 120 });
+	const moved = (await els()).find((e) => e.id === b.id);
+	assert.notEqual(moved.y, b.y);
+	assert.equal(await source(), "# my note\nA -> B");
+	await page.locator(".bd-text-source").click();
+	await page.keyboard.press("Control+End");
+	await page.keyboard.type("\nB -> C");
+	await typed();
+	assert.deepEqual((await els()).find((e) => e.id === b.id), moved, "the moved block stays where it was put");
+	await page.evaluate((id) => window.bd.editor.updateElement(id, { title: "Billing" }), b.id);
+	await frame();
+	assert.match(await source(), /A -> Billing/);
+});
+
+test("text panel: a mistake is named with its line and the drawing waits; cutting a line and putting it back loses nothing", async () => {
+	await page.evaluate(() => {
+		const ed = window.bd.editor;
+		const a = ed.makeBlock({ x: 0, y: 0, width: 160, height: 80 }, { title: "Alpha" });
+		const b = ed.makeBlock({ x: 300, y: 40, width: 200, height: 90 }, { title: "Beta", comment: "keep me", table: [["x"], ["1"]] });
+		ed.insertBlocks([a, b]);
+		ed.connect(a.id, b.id);
+		ed.clearSelection();
+	});
+	const before = await els();
+	await page.keyboard.press("Shift+T");
+	const text = await source();
+	await page.fill(".bd-text-source", `${text}Beta: color = mauve\n`);
+	await typed();
+	assert.match(await page.textContent(".bd-text-status"), new RegExp(`Line ${text.split("\n").length}: there is no color “mauve”`));
+	assert.deepEqual(await els(), before);
+	await shot("text-panel-problem");
+	await page.fill(".bd-text-source", "Alpha\n");
+	await typed();
+	assert.deepEqual(await titles(), ["Alpha"]);
+	await page.fill(".bd-text-source", text);
+	await typed();
+	assert.deepEqual(await els(), before);
+});
+
+const paste = (selector, text) =>
+	page.evaluate(
+		([selector, text]) => {
+			const data = new DataTransfer();
+			data.setData("text/plain", text);
+			const at = selector ? document.querySelector(selector) : document;
+			at.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }));
+		},
+		[selector, text],
+	);
+const MERMAID = 'flowchart TD\n  A[Start] --> B{"Paid?"}\n  B -->|yes| C[(Orders)]\n  B -->|no| A\n  style A fill:#ffd43b\n';
+
+test("a Mermaid flowchart pasted on the canvas becomes blocks; pasted in the text panel it becomes text", async () => {
+	await page.evaluate(() => window.bd.editor.root.focus());
+	await paste("", MERMAID);
+	await frame();
+	const list = await els();
+	assert.deepEqual(list.filter((e) => e.type === "block").map((e) => [e.title, e.shape]), [["Start", "rectangle"], ["Paid?", "diamond"], ["Orders", "cylinder"]]);
+	assert.equal(list.filter((e) => e.type === "connector").length, 3);
+	assert.equal(list[0].style.fill, "#ffd43b");
+	const [start, back] = [list[0], list.find((e) => e.label === "no")];
+	assert.ok(back.waypoints.every((p) => Math.abs(p.x - start.x) < 300 && Math.abs(p.y - start.y) < 400), "the bends moved with the blocks");
+	await page.waitForTimeout(400);
+	await shot("mermaid-pasted");
+	await page.keyboard.press("Control+z");
+	await frame();
+	await page.keyboard.press("Shift+T");
+	await paste(".bd-text-source", MERMAID);
+	await typed();
+	assert.equal(await source(), "layout down\n\nStart (rectangle): color = #ffd43b\nPaid? (decision)\nOrders (database)\n\nStart -> Paid?\nPaid? -> Orders: yes\nPaid? -> Start: no\n");
+	assert.deepEqual(await titles(), ["Start", "Paid?", "Orders"]);
+});
+
+test("text typed right before the drawing closes is kept", async () => {
+	await page.keyboard.press("Shift+T");
+	await page.keyboard.type("A -> B");
+	await page.evaluate(() => document.activeElement.blur());
+	assert.deepEqual(await titles(), ["A", "B"]);
+});
+
 test("the editor never requests anything from the network", async () => {
 	assert.deepEqual(external, [], `refused requests:\n${external.join("\n")}`);
 });

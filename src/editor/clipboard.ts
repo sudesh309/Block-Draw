@@ -4,6 +4,7 @@ import { cloneElements, collectForCopy, insertClones, makeClipboardPayload, read
 import { DEFAULT_BLOCK_SIZE, isBox } from "../model/types";
 import { fitBlockHeight } from "./blocks";
 import type { Editor } from "./Editor";
+import { pasteDiagram, readPastedDiagram } from "./pasteDiagram";
 import { installImageDrop, pasteRich } from "./pasteMedia";
 
 /** Copy, cut and paste: through the system clipboard, with an in-editor copy as a fallback. */
@@ -50,6 +51,7 @@ export class ClipboardController {
 			this.ed.commit(next, { selection: [...idMap.values()].filter((id) => next.some((e) => e.id === id)) });
 			return;
 		}
+		if (pasteDiagram(this.ed, text, at)) return;
 		const clean = text.trim().slice(0, 2000);
 		if (!clean) return;
 		const p = at ?? this.ed.view.center();
@@ -72,8 +74,8 @@ export class ClipboardController {
 			const data = e.clipboardData;
 			const text = data?.getData("text/plain") ?? "";
 			e.preventDefault();
-			// Our own copies first; then a table or a picture; then plain text becomes a block.
-			if (!readClipboardPayload(text)) {
+			// Our own copies and diagrams first; then a table or a picture; then plain text becomes a block.
+			if (!readClipboardPayload(text) && !readPastedDiagram(text)) {
 				const images = Array.from(data?.files ?? []);
 				if (pasteRich(this.ed, { text, html: data?.getData("text/html") ?? "", images })) return;
 			}
@@ -99,7 +101,7 @@ export class ClipboardController {
 					else if (type.startsWith("image/")) content.images.push(await item.getType(type));
 				}
 			}
-			if (!readClipboardPayload(content.text) && pasteRich(this.ed, content, at)) return;
+			if (!readClipboardPayload(content.text) && !readPastedDiagram(content.text) && pasteRich(this.ed, content, at)) return;
 		} catch {
 			// no permission to read everything: text only, below
 		}

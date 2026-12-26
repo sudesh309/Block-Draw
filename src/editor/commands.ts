@@ -24,6 +24,7 @@ export const COMMANDS: readonly EditorCommand[] = [
 	{ id: "find", group: "View", label: "Find a block, frame or link by its text", keys: ["Mod+F"], run: (ed) => ed.toolbar.find.toggle(true) },
 	{ id: "ontology", group: "View", label: "Ontology panel: object types, link types, data quality", keys: ["Shift+O"], run: (ed) => ed.toolbar.ontology.toggle() },
 	{ id: "graph", group: "View", label: "Graph panel: auto-layout, critical path, loops, hubs", keys: ["Shift+G"], run: (ed) => ed.toolbar.graph.toggle() },
+	{ id: "text", group: "View", label: "Text panel: write the drawing as text", keys: ["Shift+T"], run: (ed) => ed.toolbar.text.toggle() },
 	{ id: "toggle-grid", group: "View", label: "Grid on or off", keys: ["G"], run: (ed) => ed.setOptions({ showGrid: !ed.options.showGrid }) },
 
 	{ id: "tool-select", group: "Draw", label: "Select tool", keys: ["V", "1"], run: (ed) => ed.setTool("select") },

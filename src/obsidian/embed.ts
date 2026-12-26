@@ -1,10 +1,15 @@
 import { Keymap, MarkdownRenderChild, TFile, type MarkdownPostProcessorContext, type TAbstractFile } from "obsidian";
+import { DRAWN } from "../editor/blocks";
+import { buildDiagram } from "../model/diagramBuild";
+import { isDiagramText, parseDiagramText } from "../model/diagramText";
 import { parseDrawing } from "../model/file";
 import { parseLink } from "../model/links";
-import { FILE_EXTENSION, isFrame } from "../model/types";
+import { containsPoint } from "../model/space";
+import { FILE_EXTENSION, isBlock, isFrame, type BlockElement, type DrawElement } from "../model/types";
 import { SCREEN_THEME } from "../render/colors";
 import { sceneToSvg } from "../render/scene";
 import { toDom } from "../render/vnode";
+import { openExternal } from "./links";
 import type { BlockDrawHost } from "./plugin";
 
 /**
@@ -13,7 +18,8 @@ import type { BlockDrawHost } from "./plugin";
  * frame: Payment details
  * height: 400
  * ```
- * renders a live preview of a drawing (or one frame) inside a note.
+ * renders a live preview of a drawing (or one frame) inside a note. A block that holds a diagram
+ * written as text (docs/TEXT.md) instead of a file's name draws that; see drawText.
  */
 export function parseEmbedOptions(source: string): { file: string; frame: string | null; height: number | null } {
 	const opts: Record<string, string> = {};
@@ -32,6 +38,43 @@ export function parseEmbedOptions(source: string): { file: string; frame: string
 	}
 	const height = opts.height ? Number.parseInt(opts.height, 10) : NaN;
 	return { file, frame: frame || null, height: Number.isFinite(height) && height > 40 ? height : null };
+}
+
+function preview(elements: readonly DrawElement[], frameId: string | null, height: number | null): SVGSVGElement {
+	const { node } = sceneToSvg(elements, { theme: SCREEN_THEME, frameId, background: false, padding: 16 });
+	const svg = toDom(node) as SVGSVGElement;
+	svg.removeAttribute("width");
+	svg.removeAttribute("height");
+	if (height) svg.style.maxHeight = `${height}px`;
+	return svg;
+}
+
+/** Draws a diagram that is written in the note itself. Clicking a block with a link follows it. */
+function drawText(plugin: BlockDrawHost, el: HTMLElement, source: string, sourcePath: string): void {
+	const { height } = parseEmbedOptions(source);
+	const diagram = parseDiagramText(source.replace(/^[ \t]*height\s*:\s*\d+[ \t]*$/gim, ""));
+	const { elements } = buildDiagram(diagram, DRAWN);
+	el.empty();
+	if (elements.length) {
+		const wrap = el.createDiv({ cls: "bd-embed bd-embed-text" });
+		// at most its natural size: a diagram of two blocks should not fill the note
+		const svg = preview(elements, null, height);
+		svg.style.maxWidth = `min(100%, ${Math.ceil(svg.viewBox.baseVal.width)}px)`;
+		wrap.appendChild(svg);
+		const linked = (evt: MouseEvent): BlockElement | undefined => {
+			const m = svg.getScreenCTM();
+			if (!m) return undefined;
+			const p = new DOMPoint(evt.clientX, evt.clientY).matrixTransform(m.inverse());
+			return elements.filter(isBlock).find((b) => b.link && containsPoint(b, p));
+		};
+		wrap.addEventListener("mousemove", (evt) => wrap.classList.toggle("is-link", !!linked(evt)));
+		wrap.addEventListener("click", (evt) => {
+			const link = parseLink(linked(evt)?.link ?? "");
+			if (link?.kind === "url") void openExternal(plugin.app, link.url);
+			else if (link?.kind === "note") void plugin.app.workspace.openLinkText(link.linktext, sourcePath, Keymap.isModEvent(evt));
+		});
+	}
+	for (const p of diagram.problems) el.createDiv({ cls: "bd-embed-error", text: `Line ${p.line}: ${p.text}` });
 }
 
 class DrawingEmbed extends MarkdownRenderChild {
@@ -102,12 +145,7 @@ class DrawingEmbed extends MarkdownRenderChild {
 		if (turn !== this.latest) return;
 		el.empty();
 		const wrap = el.createDiv({ cls: "bd-embed" });
-		const { node } = sceneToSvg(drawing.elements, { theme: SCREEN_THEME, frameId, background: false, padding: 16 });
-		const svg = toDom(node) as SVGSVGElement;
-		svg.removeAttribute("width");
-		svg.removeAttribute("height");
-		if (opts.height) svg.style.maxHeight = `${opts.height}px`;
-		wrap.appendChild(svg);
+		wrap.appendChild(preview(drawing.elements, frameId, opts.height));
 		wrap.createSpan({ cls: "bd-embed-caption", text: frameId ? `${target.basename} › ${opts.frame}` : target.basename });
 		wrap.setAttr("aria-label", `Open ${target.basename}`);
 		wrap.addEventListener("click", (evt) => {
@@ -119,6 +157,7 @@ class DrawingEmbed extends MarkdownRenderChild {
 
 export function registerEmbeds(plugin: BlockDrawHost): void {
 	plugin.registerMarkdownCodeBlockProcessor("blockdraw", (source: string, el: HTMLElement, ctx: MarkdownPostProcessorContext) => {
-		ctx.addChild(new DrawingEmbed(plugin, el, source, ctx.sourcePath));
+		if (isDiagramText(source)) drawText(plugin, el, source, ctx.sourcePath);
+		else ctx.addChild(new DrawingEmbed(plugin, el, source, ctx.sourcePath));
 	});
 }

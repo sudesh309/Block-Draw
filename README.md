@@ -41,6 +41,28 @@ A normal link works as well: `[[Online shop.blockdraw#After payment]]` opens the
 
 It also goes the other way. Select a block and press Ctrl/Cmd+K to link it to a note, a web page or another frame. Ctrl/Cmd+click the block to follow the link.
 
+## Write it as text
+
+If you'd rather type than draw, describe the diagram in a note:
+
+````markdown
+```blockdraw
+frame Placing an order
+  Shop website [Next.js] -> Order service [Go]: checkout
+  Order service -> Orders [PostgreSQL] (database)
+
+Order service: owner = Orders team
+```
+````
+
+An arrow connects two blocks and creates them if they don't exist yet. Square brackets hold the type, round brackets the shape, and the indented lines belong to the frame.
+
+In a drawing, press **Shift+T** to see it as text and edit it there. The canvas follows as you type. Blocks you already placed stay put, and new ones go into free space next to what they're connected to.
+
+![The shop drawing with its text beside it](https://raw.githubusercontent.com/sudesh309/Block-Draw/main/docs/images/text-panel.png)
+
+Do you have Mermaid flowcharts? Paste one into a drawing and it turns into blocks you can move. [All the things you can write](https://github.com/sudesh309/Block-Draw/blob/main/docs/TEXT.md) fit on one page.
+
 ## Present it
 
 Press **P**. You see the whole drawing first, then one frame per slide. Use the arrow keys to move and Esc to stop.

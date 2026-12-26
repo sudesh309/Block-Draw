@@ -1982,7 +1982,91 @@
 	font-size: 12px;
 }
 
+/* Text panel (the drawing as text) */
+.bd-text-panel {
+	top: 60px;
+	right: 10px;
+	bottom: 60px;
+	width: 380px;
+	display: none;
+	flex-direction: column;
+}
+
+.bd-text-panel.is-open {
+	display: flex;
+}
+
+.bd-editor .bd-text-source {
+	flex: 1;
+	min-height: 80px;
+	margin: 0 8px;
+	width: auto;
+	resize: none;
+	padding: 8px;
+	font-family: var(--font-monospace, monospace);
+	font-size: 12.5px;
+	line-height: 1.55;
+	white-space: pre-wrap;
+	overflow: auto;
+	tab-size: 2;
+}
+
+.bd-text-status {
+	padding: 6px 12px;
+	font-size: 12px;
+	color: var(--bd-muted);
+}
+
+.bd-text-status.is-problem {
+	color: var(--text-error, #c92a2a);
+}
+
+.bd-text-waiting {
+	color: var(--bd-muted);
+}
+
+.bd-text-help {
+	border-top: 1px solid var(--bd-border, rgba(127, 127, 127, 0.25));
+	font-size: 12px;
+}
+
+.bd-text-help summary {
+	padding: 6px 12px;
+	cursor: pointer;
+	color: var(--bd-muted);
+}
+
+.bd-text-help dl {
+	margin: 0;
+	padding: 0 12px 10px;
+	max-height: 260px;
+	overflow-y: auto;
+}
+
+.bd-text-help dt {
+	font-family: var(--font-monospace, monospace);
+}
+
+.bd-text-help dd {
+	margin: 0 0 6px;
+	color: var(--bd-muted);
+}
+
+.bd-embed.bd-embed-text {
+	cursor: default;
+}
+
+.bd-embed.bd-embed-text.is-link {
+	cursor: pointer;
+}
+
 @media (max-width: 600px) {
+	.bd-text-panel {
+		left: 8px;
+		width: auto;
+		top: 45%;
+	}
+
 	.bd-ontology-panel {
 		left: 8px;
 		right: 8px;

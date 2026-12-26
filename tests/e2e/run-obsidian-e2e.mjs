@@ -896,6 +896,46 @@ test("code block embeds render a live preview", async () => {
 
 const embedTexts = () => page.$$eval(".markdown-preview-view .bd-embed", (all) => all.map((e) => [...e.querySelectorAll("svg text tspan")].map((t) => t.textContent).join(" ")));
 
+test("a diagram written as text in a note is drawn there, with its mistakes named and its links working", async () => {
+	await page.evaluate(async () => {
+		const text = "frame Placing an order\n  Shop website [Next.js] -> Order service [Go]: checkout\n  Order service -> Orders [PostgreSQL] (database)\n\nframe After payment\n  Order service ..> Paid orders [Queue]: paid\n  Paid orders -> Warehouse, Confirmation email\n\nWarehouse: link = [[Text target]], color = green\nWarehouse: shape = blob";
+		await window.app.vault.create("Text target.md", "the target");
+		const f = await window.app.vault.create("Text diagram.md", "# Orders\n\n```blockdraw\n" + text + "\n```\n");
+		await window.app.workspace.getLeaf("tab").openFile(f, { active: true, state: { mode: "preview" } });
+	});
+	const root = ".workspace-leaf.mod-active .markdown-preview-view";
+	await page.waitForSelector(`${root} .bd-embed-text svg`, { timeout: 10000 });
+	const texts = await page.$$eval(`${root} .bd-embed-text svg text`, (els) => els.map((e) => e.textContent).join(" "));
+	for (const t of ["Shop website", "Confirmation email", "checkout", "After payment"]) assert.ok(texts.includes(t), t);
+	assert.match(await page.textContent(`${root} .bd-embed-error`), /^Line 10: there is no shape “blob”/);
+	await shot("e2e-text-diagram");
+	const at = await page.$$eval(`${root} .bd-embed-text svg tspan`, (els) => {
+		const r = els.find((e) => e.textContent === "Warehouse").getBoundingClientRect();
+		return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+	});
+	await page.mouse.click(at.x, at.y);
+	await waitFor(() => page.evaluate(() => window.app.workspace.getActiveFile()?.path === "Text target.md"), "the linked note to open");
+});
+
+test("the text panel draws while typing, and what it draws is saved", async () => {
+	await command("block-draw:create-drawing");
+	const root = ".workspace-leaf.mod-active";
+	await page.waitForSelector(`${root} .bd-editor`, { timeout: 10000 });
+	await page.keyboard.press("Shift+T");
+	await page.keyboard.type("frame Placing an order\nShop website [Next.js] -> Order service [Go]: checkout\nOrder service -> Card payment [Stripe]: charge\nOrder service -> Orders [PostgreSQL] (database)\n");
+	await page.keyboard.press("Backspace");
+	await page.keyboard.press("Backspace");
+	await page.keyboard.type("\nOrder service: owner = Orders team\nOrders: color = yellow");
+	await sleep(1000);
+	await shot("e2e-text-panel");
+	const saved = () => page.evaluate(async () => JSON.parse(await window.app.vault.read(window.app.workspace.getActiveFile())).elements ?? []);
+	await waitFor(async () => (await saved()).filter((e) => e.type === "block").length === 4, "the drawing to be saved");
+	const list = await saved();
+	assert.deepEqual(list.find((e) => e.title === "Order service").properties, [["owner", "Orders team"]]);
+	assert.equal(list.filter((e) => e.type === "connector").length, 3);
+	assert.equal(list.filter((e) => e.type === "frame").length, 1);
+});
+
 test("a note preview appears once its drawing exists, says so when it is renamed or deleted, and is drawn once after quick saves", async () => {
 	const make = (title) => JSON.stringify({ type: "block-draw", version: 1, elements: [{ id: "p", type: "block", x: 0, y: 0, width: 160, height: 80, title }] });
 	await page.evaluate(async () => {
