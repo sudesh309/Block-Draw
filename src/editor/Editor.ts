@@ -470,7 +470,7 @@ export class Editor {
 	/** The active trace, recomputed from the current elements (null when off). */
 	currentTrace(): DependencyTrace | null {
 		if (this.traceRootId && !isBlock(this.byId.get(this.traceRootId))) this.traceRootId = null;
-		return this.traceRootId ? traceDependencies(this.elements, this.traceRootId) : this.toolbar.graph.trace();
+		return this.traceRootId ? traceDependencies(this.elements, this.traceRootId) : (this.toolbar.explain.trace() ?? this.toolbar.graph.trace());
 	}
 
 	/* ============================================================ themes */

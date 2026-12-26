@@ -8,6 +8,7 @@ import { AppsScriptSlidesTransport, RestSlidesTransport, type SlidesTransport } 
 import { exportJsonText } from "../export/json";
 import { buildWorkbook } from "../export/workbook/layout";
 import { writeXlsx } from "../export/workbook/xlsx";
+import { writeDiagram } from "../model/diagramWrite";
 import { parseLink } from "../model/links";
 import { ontologyJson, ontologyTurtle } from "../model/ontology";
 import { isFrame, type DrawingFile } from "../model/types";
@@ -93,6 +94,12 @@ export async function exportOntologyFile(ctx: ExportContext, source: TFile, draw
 	const file = await writeText(ctx.app, path, text);
 	new Notice(`Exported the ontology to ${file.path}`);
 	return file;
+}
+
+/** Copies the drawing as a `blockdraw` code block: text that a note, or another drawing, shows as the diagram. */
+export async function copyDiagramText(drawing: DrawingFile): Promise<void> {
+	await navigator.clipboard.writeText("```blockdraw\n" + writeDiagram(drawing.elements, { colors: true }).text + "```\n");
+	new Notice("Diagram text copied: paste it into a note.");
 }
 
 /** Copies a Mermaid block ready to paste into a note, where Obsidian draws it. */

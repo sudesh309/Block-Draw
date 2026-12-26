@@ -41,6 +41,38 @@ A normal link works as well: `[[Online shop.blockdraw#After payment]]` opens the
 
 It also goes the other way. Select a block and press Ctrl/Cmd+K to link it to a note, a web page or another frame. Ctrl/Cmd+click the block to follow the link.
 
+## Write it as text
+
+If you'd rather type than draw, describe the diagram in a note:
+
+````markdown
+```blockdraw
+frame Placing an order
+  Shop website [Next.js] -> Order service [Go]: checkout
+  Order service -> Orders [PostgreSQL] (database)
+
+Order service: owner = Orders team
+```
+````
+
+An arrow connects two blocks and creates them if they don't exist yet. Square brackets hold the type, round brackets the shape, and the indented lines belong to the frame.
+
+In a drawing, press **Shift+T** to see it as text and edit it there. The canvas follows as you type. Blocks you already placed stay put, and new ones go into free space next to what they're connected to.
+
+![The shop drawing with its text beside it](https://raw.githubusercontent.com/sudesh309/Block-Draw/main/docs/images/text-panel.png)
+
+Do you have Mermaid flowcharts? Paste one into a drawing and it turns into blocks you can move. [All the things you can write](https://github.com/sudesh309/Block-Draw/blob/main/docs/TEXT.md) fit on one page.
+
+## Understand a drawing
+
+A drawing makes sense to the person who made it. These help everyone else, and you too, six months later. They only show things; your drawing stays as it is.
+
+- **Explain (Shift+E)** tells the drawing as a story: where it starts, what each block does, and what happens next. Go through it with the arrow keys, and the canvas highlights each step. You can copy the whole explanation into a note.
+- **Big picture (Shift+B)** folds every frame into one block, so you see how the parts fit together. Click a part to go to its details.
+- **Test yourself (Shift+Q)** hides the names and asks "Where is Card payment?". It's a quick way to learn a system, or to check that a new colleague knows it. Select a frame first to be asked about that frame only.
+
+![The shop drawing explained step by step, with the order service and what comes after it highlighted](https://raw.githubusercontent.com/sudesh309/Block-Draw/main/docs/images/explain.png)
+
 ## Present it
 
 Press **P**. You see the whole drawing first, then one frame per slide. Use the arrow keys to move and Esc to stop.

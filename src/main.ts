@@ -222,6 +222,12 @@ export default class BlockDrawPlugin extends Plugin implements BlockDrawHost {
 			},
 		});
 
+		this.addCommand({
+			id: "insert-text-diagram",
+			name: "Insert a diagram written as text",
+			editorCallback: (editor: MarkdownEditor) => editor.replaceSelection("```blockdraw\nShop website -> Order service: checkout\nOrder service -> Orders [PostgreSQL] (database)\n```\n"),
+		});
+
 		const withView = (id: string, name: string, run: (view: BlockDrawView) => void) =>
 			this.addCommand({
 				id,

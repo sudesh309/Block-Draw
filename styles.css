@@ -1982,7 +1982,216 @@
 	font-size: 12px;
 }
 
+/* Text panel (the drawing as text) */
+.bd-text-panel {
+	top: 60px;
+	right: 10px;
+	bottom: 60px;
+	width: 380px;
+	display: none;
+	flex-direction: column;
+}
+
+.bd-text-panel.is-open {
+	display: flex;
+}
+
+.bd-editor .bd-text-source {
+	flex: 1;
+	min-height: 80px;
+	margin: 0 8px;
+	width: auto;
+	resize: none;
+	padding: 8px;
+	font-family: var(--font-monospace, monospace);
+	font-size: 12.5px;
+	line-height: 1.55;
+	white-space: pre-wrap;
+	overflow: auto;
+	tab-size: 2;
+}
+
+.bd-text-status {
+	padding: 6px 12px;
+	font-size: 12px;
+	color: var(--bd-muted);
+}
+
+.bd-text-status.is-problem {
+	color: var(--text-error, #c92a2a);
+}
+
+.bd-text-waiting {
+	color: var(--bd-muted);
+}
+
+.bd-text-help {
+	border-top: 1px solid var(--bd-border, rgba(127, 127, 127, 0.25));
+	font-size: 12px;
+}
+
+.bd-text-help summary {
+	padding: 6px 12px;
+	cursor: pointer;
+	color: var(--bd-muted);
+}
+
+.bd-text-help dl {
+	margin: 0;
+	padding: 0 12px 10px;
+	max-height: 260px;
+	overflow-y: auto;
+}
+
+.bd-text-help dt {
+	font-family: var(--font-monospace, monospace);
+}
+
+.bd-text-help dd {
+	margin: 0 0 6px;
+	color: var(--bd-muted);
+}
+
+/* Explain panel, and the views laid over the canvas (big picture, quiz) */
+.bd-explain-panel {
+	top: 60px;
+	right: 10px;
+	bottom: 60px;
+	width: 340px;
+	display: none;
+	flex-direction: column;
+	outline: none;
+}
+
+.bd-explain-panel.is-open {
+	display: flex;
+}
+
+.bd-explain-views,
+.bd-explain-nav {
+	padding: 8px;
+}
+
+.bd-explain-nav {
+	border-top: 1px solid var(--bd-border, rgba(127, 127, 127, 0.25));
+}
+
+.bd-explain-steps {
+	flex: 1;
+	margin: 0;
+	padding: 0 8px 8px 30px;
+	overflow-y: auto;
+	font-size: 13px;
+	line-height: 1.45;
+}
+
+.bd-explain-step {
+	padding: 6px 8px;
+	border-radius: 6px;
+	cursor: pointer;
+}
+
+.bd-explain-step::marker {
+	color: var(--bd-muted);
+}
+
+.bd-explain-step:hover {
+	background: var(--bd-hover);
+}
+
+.bd-explain-step.is-active {
+	background: var(--bd-accent-soft);
+}
+
+.bd-explain-title {
+	font-weight: 600;
+}
+
+.bd-explain-line {
+	color: var(--bd-muted);
+}
+
+.bd-explain-step.is-active .bd-explain-line {
+	color: inherit;
+}
+
+.bd-explain-empty {
+	list-style: none;
+	color: var(--bd-muted);
+}
+
+.bd-study {
+	position: absolute;
+	inset: 0;
+	z-index: 8;
+	display: none;
+	flex-direction: column;
+	background: var(--background-primary, #fff);
+	outline: none;
+}
+
+.bd-study.is-open {
+	display: flex;
+}
+
+.bd-study-head {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 10px 14px;
+	border-bottom: 1px solid var(--bd-border, rgba(127, 127, 127, 0.25));
+}
+
+.bd-study-line {
+	flex: 1;
+	min-width: 0;
+	font-size: 15px;
+	color: var(--bd-muted);
+}
+
+.bd-study-line strong {
+	color: var(--text-normal, #1e1e1e);
+}
+
+.bd-study-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+}
+
+.bd-study-stage {
+	flex: 1;
+	min-height: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+
+.bd-study-stage svg {
+	width: 100%;
+	height: 100%;
+}
+
+.bd-study-stage.is-link {
+	cursor: pointer;
+}
+
+.bd-embed.bd-embed-text {
+	cursor: default;
+}
+
+.bd-embed.bd-embed-text.is-link {
+	cursor: pointer;
+}
+
 @media (max-width: 600px) {
+	.bd-text-panel,
+	.bd-explain-panel {
+		left: 8px;
+		width: auto;
+		top: 45%;
+	}
+
 	.bd-ontology-panel {
 		left: 8px;
 		right: 8px;

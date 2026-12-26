@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+- **Diagrams as text.** Write `Shop website -> Order service: checkout` in a `blockdraw` code block and the note shows the diagram. Types, shapes, frames, properties, links to notes, colors and themes can all be written. [docs/TEXT.md](docs/TEXT.md) has the whole language on one page.
+- **Text panel (Shift+T).** Shows a drawing as text and changes it as you type; changes on the canvas show up in the text. Blocks you placed stay where they are, with their colors, pictures and comments. New ones go into free space next to what they are linked to, and a full frame grows.
+- **Mermaid import.** Paste a Mermaid flowchart on the canvas to get blocks, or in the text panel to get text.
+- **Explain (Shift+E).** Tells a drawing step by step in plain sentences, in the order of the links, and highlights each step. The explanation can be copied into a note.
+- **Big picture (Shift+B).** Shows each frame as one block, with the links between them. Click a part to go to its details.
+- **Test yourself (Shift+Q).** Hides the block names and asks for them one by one, with clues, and repeats the ones you missed.
+- **Copy as text for a note**, in the export menu, and the command *Insert a diagram written as text*.
+- In diagrams made from text, links go around the blocks in their way.
+- Fixed: a bend placed exactly where a link leaves its block stopped the drawing from showing.
+
 ## 0.13.1
 
 No change to how the plugin works. The plugin page is rewritten as a plain guide that follows one example from the first block to an export, with new screenshots, and the short description is clearer.

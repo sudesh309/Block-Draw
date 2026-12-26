@@ -24,6 +24,10 @@ export const COMMANDS: readonly EditorCommand[] = [
 	{ id: "find", group: "View", label: "Find a block, frame or link by its text", keys: ["Mod+F"], run: (ed) => ed.toolbar.find.toggle(true) },
 	{ id: "ontology", group: "View", label: "Ontology panel: object types, link types, data quality", keys: ["Shift+O"], run: (ed) => ed.toolbar.ontology.toggle() },
 	{ id: "graph", group: "View", label: "Graph panel: auto-layout, critical path, loops, hubs", keys: ["Shift+G"], run: (ed) => ed.toolbar.graph.toggle() },
+	{ id: "explain", group: "View", label: "Explain the drawing step by step", keys: ["Shift+E"], run: (ed) => ed.toolbar.explain.toggle() },
+	{ id: "big-picture", group: "View", label: "Big picture: each frame as one block", keys: ["Shift+B"], run: (ed) => ed.toolbar.explain.study.bigPicture() },
+	{ id: "quiz", group: "View", label: "Test yourself: find the blocks by name", keys: ["Shift+Q"], run: (ed) => ed.toolbar.explain.study.quiz() },
+	{ id: "text", group: "View", label: "Text panel: write the drawing as text", keys: ["Shift+T"], run: (ed) => ed.toolbar.text.toggle() },
 	{ id: "toggle-grid", group: "View", label: "Grid on or off", keys: ["G"], run: (ed) => ed.setOptions({ showGrid: !ed.options.showGrid }) },
 
 	{ id: "tool-select", group: "Draw", label: "Select tool", keys: ["V", "1"], run: (ed) => ed.setTool("select") },
@@ -139,7 +143,7 @@ export const COMMANDS: readonly EditorCommand[] = [
 			if (ed.pointer.cancel()) return true;
 			if (ed.help.isOpen()) ed.help.toggle(false);
 			else if (ed.traceRootId) ed.clearTrace();
-			else if (ed.toolbar.graph.clearHighlight()) return true;
+			else if (ed.toolbar.explain.clearHighlight() || ed.toolbar.graph.clearHighlight()) return true;
 			else if (ed.tool !== "select") ed.setTool("select");
 			else if (ed.selection.size) ed.clearSelection();
 			else return false;

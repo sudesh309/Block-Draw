@@ -4,9 +4,11 @@ import { el } from "../dom";
 import type { Editor } from "../Editor";
 import type { Tool } from "../types";
 import { iconButton } from "./controls";
+import { ExplainPanel } from "./ExplainPanel";
 import { FindPanel } from "./FindPanel";
 import { GraphPanel } from "./GraphPanel";
 import { OntologyPanel } from "./OntologyPanel";
+import { TextPanel } from "./TextPanel";
 
 interface ToolSpec {
 	tool: Tool;
@@ -47,6 +49,10 @@ export class Toolbar {
 	readonly find: FindPanel;
 	private findBtn: HTMLButtonElement;
 	readonly graph: GraphPanel;
+	readonly explain: ExplainPanel;
+	private explainBtn: HTMLButtonElement;
+	readonly text: TextPanel;
+	private textBtn: HTMLButtonElement;
 	readonly ontology: OntologyPanel;
 	private ontologyBtn: HTMLButtonElement;
 	private graphBtn: HTMLButtonElement;
@@ -69,6 +75,10 @@ export class Toolbar {
 		this.find = new FindPanel(ed);
 		this.findBtn = iconButton(view, "search", `Find — ${shortcut("find")}`, () => this.find.toggle());
 		this.framesBtn = iconButton(view, "frames", "Frames", () => ed.framesPanel.toggle());
+		this.explain = new ExplainPanel(ed);
+		this.explainBtn = iconButton(view, "explain", `Explain the drawing step by step — ${shortcut("explain")}`, () => this.explain.toggle());
+		this.text = new TextPanel(ed);
+		this.textBtn = iconButton(view, "text-diagram", `The drawing as text — ${shortcut("text")}`, () => this.text.toggle());
 		this.graph = new GraphPanel(ed);
 		this.ontology = new OntologyPanel(ed);
 		this.ontologyBtn = iconButton(view, "ontology", `Ontology: object types, link types, data quality — ${shortcut("ontology")}`, () => this.ontology.toggle());
@@ -108,6 +118,10 @@ export class Toolbar {
 		this.graphBtn.classList.toggle("is-active", this.graph.isOpen());
 		this.ontologyBtn.classList.toggle("is-active", this.ontology.isOpen());
 		this.ontology.update();
+		this.textBtn.classList.toggle("is-active", this.text.isOpen());
+		this.text.update();
+		this.explainBtn.classList.toggle("is-active", this.explain.isOpen());
+		this.explain.update();
 		this.propsBtn.hidden = !ed.options.tablet || ed.options.readOnly;
 		this.propsBtn.classList.toggle("is-active", !this.propsOff);
 	}
