@@ -1,3 +1,4 @@
+import type { Editor } from "../Editor";
 import { COLOR_DEFAULT, COLOR_TRANSPARENT } from "../../model/types";
 import { toHex6 } from "../../render/colors";
 import { activeElementOf, el, svgEl } from "../dom";
@@ -204,4 +205,18 @@ export function textField(
 			if (input.value !== v) input.value = v;
 		}
 	};
+}
+
+/**
+ * Opens or closes a large panel at the right edge (`change`), and tells the view how much of it those
+ * panels cover. A drawing that was shown whole is shown whole again, in the space that is left.
+ */
+export function besidePanels(ed: Editor, change: () => void): void {
+	const wasFitted = ed.elements.length > 0 && ed.view.isFitted();
+	change();
+	const open = Array.from(ed.root.querySelectorAll<HTMLElement>(":is(.bd-text-panel, .bd-explain-panel).is-open"));
+	const width = Math.max(0, ...open.map((p) => p.offsetWidth + 10));
+	// on a phone the panel leaves hardly any space beside it
+	ed.view.covered = width < ed.view.viewSize().width / 2 ? width : 0;
+	if (wasFitted) ed.zoomToFit({ animate: true });
 }

@@ -1,5 +1,6 @@
 import { Keymap, MarkdownRenderChild, TFile, type MarkdownPostProcessorContext, type TAbstractFile } from "obsidian";
 import { DRAWN } from "../editor/blocks";
+import { pointInSvg } from "../editor/dom";
 import { buildDiagram } from "../model/diagramBuild";
 import { isDiagramText, parseDiagramText } from "../model/diagramText";
 import { parseDrawing } from "../model/file";
@@ -62,10 +63,8 @@ function drawText(plugin: BlockDrawHost, el: HTMLElement, source: string, source
 		svg.style.maxWidth = `min(100%, ${Math.ceil(svg.viewBox.baseVal.width)}px)`;
 		wrap.appendChild(svg);
 		const linked = (evt: MouseEvent): BlockElement | undefined => {
-			const m = svg.getScreenCTM();
-			if (!m) return undefined;
-			const p = new DOMPoint(evt.clientX, evt.clientY).matrixTransform(m.inverse());
-			return elements.filter(isBlock).find((b) => b.link && containsPoint(b, p));
+			const p = pointInSvg(svg, evt);
+			return p ? elements.filter(isBlock).find((b) => b.link && containsPoint(b, p)) : undefined;
 		};
 		wrap.addEventListener("mousemove", (evt) => wrap.classList.toggle("is-link", !!linked(evt)));
 		wrap.addEventListener("click", (evt) => {

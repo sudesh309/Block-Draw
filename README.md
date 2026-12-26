@@ -63,6 +63,16 @@ In a drawing, press **Shift+T** to see it as text and edit it there. The canvas 
 
 Do you have Mermaid flowcharts? Paste one into a drawing and it turns into blocks you can move. [All the things you can write](https://github.com/sudesh309/Block-Draw/blob/main/docs/TEXT.md) fit on one page.
 
+## Understand a drawing
+
+A drawing makes sense to the person who made it. These help everyone else, and you too, six months later. They only show things; your drawing stays as it is.
+
+- **Explain (Shift+E)** tells the drawing as a story: where it starts, what each block does, and what happens next. Go through it with the arrow keys, and the canvas highlights each step. You can copy the whole explanation into a note.
+- **Big picture (Shift+B)** folds every frame into one block, so you see how the parts fit together. Click a part to go to its details.
+- **Test yourself (Shift+Q)** hides the names and asks "Where is Card payment?". It's a quick way to learn a system, or to check that a new colleague knows it. Select a frame first to be asked about that frame only.
+
+![The shop drawing explained step by step, with the order service and what comes after it highlighted](https://raw.githubusercontent.com/sudesh309/Block-Draw/main/docs/images/explain.png)
+
 ## Present it
 
 Press **P**. You see the whole drawing first, then one frame per slide. Use the arrow keys to move and Esc to stop.

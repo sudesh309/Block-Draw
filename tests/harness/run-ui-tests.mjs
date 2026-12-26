@@ -2544,6 +2544,105 @@ test("a Mermaid flowchart pasted on the canvas becomes blocks; pasted in the tex
 	assert.deepEqual(await titles(), ["Start", "Paid?", "Orders"]);
 });
 
+/* --------------------------------------------- explain, big picture, quiz */
+
+const SHOP = "frame Placing an order\n  Shop website [Next.js] -> Order service [Go]: checkout\n  Order service -> Card payment [Stripe]: charge\n  Order service -> Orders [PostgreSQL] (database)\n\nframe After payment\n  Orders -> Paid orders [Queue]: paid\n  Paid orders -> Warehouse, Confirmation email\n\nOrder service: Checks the basket and creates the order";
+async function loadShop() {
+	await page.keyboard.press("Shift+T");
+	await page.fill(".bd-text-source", SHOP);
+	await typed();
+	await page.keyboard.press("Escape");
+	await page.keyboard.press("Shift+T");
+	await page.waitForTimeout(450);
+}
+
+test("explain: steps through the drawing in plain sentences, with the keys, and highlights each step", async () => {
+	await loadShop();
+	const before = await els();
+	await page.keyboard.press("Shift+E");
+	await page.waitForTimeout(450);
+	assert.equal(await page.locator(".bd-explain-step").count(), 7);
+	await page.keyboard.press("ArrowRight");
+	await page.keyboard.press("ArrowRight");
+	await frame();
+	const active = await page.innerText(".bd-explain-step.is-active");
+	assert.match(active, /^Order service \(Go\)\nChecks the basket and creates the order\.\nGoes to Card payment: charge\.\nGoes to Orders\.$/);
+	assert.equal(await page.locator(".bd-svg.bd-tracing").count(), 1);
+	assert.match(await page.textContent(".bd-hint"), /^2 of 7: Order service/);
+	await shot("explain");
+	await page.locator(".bd-explain-step").nth(6).click();
+	assert.equal(await page.locator(".bd-explain-nav button").nth(1).isDisabled(), true);
+	await page.keyboard.press("Escape");
+	await frame();
+	assert.equal(await page.locator(".bd-svg.bd-tracing").count(), 0);
+	assert.equal(await page.locator(".bd-explain-panel.is-open").count(), 1);
+	await page.keyboard.press("Shift+T");
+	assert.equal(await page.locator(".bd-explain-panel.is-open").count(), 0, "the text panel takes its place");
+	assert.deepEqual(await els(), before);
+});
+
+/** Screen position of the block with this id in the view over the canvas. */
+const inStudy = (id) =>
+	page.evaluate((id) => {
+		const { study } = window.bd.editor.toolbar.explain;
+		const b = study.shown.find((e) => e.id === id);
+		const p = new DOMPoint(b.x + b.width / 2, b.y + b.height / 2).matrixTransform(study.stage.querySelector("svg").getScreenCTM());
+		return { x: p.x, y: p.y };
+	}, id);
+
+test("big picture: each frame is one block, and a click goes to its details", async () => {
+	await loadShop();
+	const before = await els();
+	await page.keyboard.press("Shift+B");
+	await frame();
+	const text = await page.textContent(".bd-study-stage");
+	assert.match(text, /Placing an order/);
+	assert.match(text, /paid/);
+	await shot("big-picture");
+	const f = before.filter((e) => e.type === "frame")[1];
+	const p = await inStudy(f.id);
+	await page.mouse.click(p.x, p.y);
+	await page.waitForTimeout(450);
+	assert.equal(await page.locator(".bd-study.is-open").count(), 0);
+	const mid = await toScreen({ x: f.x + f.width / 2, y: f.y + f.height / 2 });
+	assert.ok(Math.abs(mid.x - 640) < 5 && Math.abs(mid.y - 400) < 5, "the frame is in the middle");
+	assert.deepEqual(await els(), before);
+});
+
+test("test yourself: asks for each block, gives a clue after a miss, shows the answer after two, and repeats only the missed", async () => {
+	await loadShop();
+	const before = await els();
+	const blocks = before.filter((e) => e.type === "block");
+	await page.keyboard.press("Shift+Q");
+	await frame();
+	assert.doesNotMatch(await page.textContent(".bd-study-stage"), /Order service|PostgreSQL|basket/);
+	const asked = async () => /Where is (.*)\?/.exec(await page.textContent(".bd-study-line"))?.[1];
+	const click = async (id) => {
+		const p = await inStudy(id);
+		await page.mouse.click(p.x, p.y);
+		await frame();
+	};
+	const first = await asked();
+	const other = blocks.find((b) => b.title !== first);
+	await click(other.id);
+	assert.match(await page.textContent(".bd-study-line"), /^Not that one\. .*It (comes after|leads to)/);
+	await shot("quiz-clue");
+	await click(other.id);
+	for (let i = 1; i < blocks.length; i++) {
+		const now = await asked();
+		await click(blocks.find((b) => b.title === now).id);
+	}
+	assert.match(await page.textContent(".bd-study-line"), /You found 6 of 7 at the first try/);
+	await shot("quiz-end");
+	await page.locator(".bd-study-actions button", { hasText: "Only the orange ones" }).click();
+	assert.equal(await asked(), first);
+	await click(blocks.find((b) => b.title === first).id);
+	assert.match(await page.textContent(".bd-study-line"), /You found all 1/);
+	await page.keyboard.press("Escape");
+	assert.equal(await page.locator(".bd-study.is-open").count(), 0);
+	assert.deepEqual(await els(), before);
+});
+
 test("text typed right before the drawing closes is kept", async () => {
 	await page.keyboard.press("Shift+T");
 	await page.keyboard.type("A -> B");

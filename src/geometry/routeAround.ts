@@ -1,5 +1,5 @@
 import { isBlock, isConnector, type BlockElement, type Bounds, type ConnectorElement, type DrawElement, type Side } from "../model/types";
-import { add, dist, expand, scale, segmentCrossesBox, SIDE_DIR, SIDES, simplifyPolyline, type Point } from "./geom";
+import { add, expand, scale, segmentCrossesBox, SIDE_DIR, SIDES, simplifyPolyline, type Point } from "./geom";
 import { routeConnector, type Route } from "./routing";
 import { sideAnchor } from "./shapes";
 import { routeThrough } from "./viaRoutes";
@@ -19,6 +19,8 @@ const OVERLAP = 6;
 /** Above this many blocks only the ones around a link are considered, and very long searches are given up. */
 const MANY_BLOCKS = 60;
 const MAX_STEPS = 60_000;
+/** Steps for all links of a drawing together; links after that keep their automatic route. */
+const ALL_STEPS = 600_000;
 
 const HEADINGS: Point[] = [{ x: 1, y: 0 }, { x: -1, y: 0 }, { x: 0, y: 1 }, { x: 0, y: -1 }];
 const headingOf = (p: Point) => HEADINGS.findIndex((h) => h.x === p.x && h.y === p.y);
@@ -48,13 +50,6 @@ function shared(a: Point, b: Point, s: Segment): number {
 	return Math.max(0, Math.min(Math.max(a[along], b[along]), Math.max(s.a[along], s.b[along])) - Math.max(Math.min(a[along], b[along]), Math.min(s.a[along], s.b[along])));
 }
 
-function crosses(a: Point, b: Point, s: Segment): boolean {
-	const flat = a.y === b.y;
-	if (flat === (Math.abs(s.a.y - s.b.y) < 0.5)) return false;
-	const [h1, h2, v1, v2] = flat ? [a, b, s.a, s.b] : [s.a, s.b, a, b];
-	return v1.x > Math.min(h1.x, h2.x) && v1.x < Math.max(h1.x, h2.x) && h1.y > Math.min(v1.y, v2.y) && h1.y < Math.max(v1.y, v2.y);
-}
-
 /**
  * Links that run through a block, or along a link they have nothing to do with, get bends that avoid
  * it. Only `links` are changed, and links without bends that a block in `newBlocks` came to lie on.
@@ -78,8 +73,9 @@ export function routeAround(elements: readonly DrawElement[], links: ReadonlySet
 		else keep(c, route.points);
 	}
 	const found = new Map<string, ConnectorElement>();
+	const budget = { steps: ALL_STEPS };
 	for (const c of waiting) {
-		const next = search(c, blocks, placed) ?? c;
+		const next = (budget.steps > 0 && search(c, blocks, placed, budget)) || c;
 		found.set(c.id, next);
 		keep(next, routeOf(next, blocks)?.points ?? []);
 	}
@@ -87,7 +83,7 @@ export function routeAround(elements: readonly DrawElement[], links: ReadonlySet
 }
 
 /** Cheapest path (length, bends, crossings) over the lines that pass beside the blocks and through their middles. */
-function search(c: ConnectorElement, blocks: ReadonlyMap<string, BlockElement>, placed: readonly Segment[]): ConnectorElement | null {
+function search(c: ConnectorElement, blocks: ReadonlyMap<string, BlockElement>, placed: readonly Segment[], budget: { steps: number }): ConnectorElement | null {
 	const from = blocks.get(c.from.id) as BlockElement;
 	const to = blocks.get(c.to.id) as BlockElement;
 	const reach: Bounds = expand({ x: Math.min(from.x, to.x), y: Math.min(from.y, to.y), width: Math.max(from.x + from.width, to.x + to.width) - Math.min(from.x, to.x), height: Math.max(from.y + from.height, to.y + to.height) - Math.min(from.y, to.y) }, 300);
@@ -106,34 +102,36 @@ function search(c: ConnectorElement, blocks: ReadonlyMap<string, BlockElement>, 
 	const [col, row] = [new Map(xs.map((v, i) => [v, i])), new Map(ys.map((v, i) => [v, i]))];
 	const id = (i: number, j: number, h: number) => (j * xs.length + i) * 4 + h;
 
-	const cost = new Map<number, number>();
-	const came = new Map<number, number>();
-	const done = new Set<number>();
+	const { right, down } = stretches(c, xs, ys, walls, placed);
+	const size = xs.length * ys.length * 4;
+	const cost = new Float64Array(size).fill(Infinity);
+	const came = new Int32Array(size).fill(-1);
+	const done = new Uint8Array(size);
 	const heap = new Heap();
 	const guess = (p: Point) => Math.min(...ends.map((e) => Math.abs(e.p.x - p.x) + Math.abs(e.p.y - p.y)));
 	const offer = (key: number, value: number, p: Point, before: number) => {
-		if (value >= (cost.get(key) ?? Infinity)) return;
-		cost.set(key, value);
-		came.set(key, before);
+		if (value >= cost[key]) return;
+		cost[key] = value;
+		came[key] = before;
 		heap.push(value + guess(p), key);
 	};
 	for (const s of starts) offer(id(col.get(s.p.x) as number, row.get(s.p.y) as number, headingOf(SIDE_DIR[s.side])), 0, s.p, -1);
 	const goals = new Map<number, Side>();
 	for (const e of ends) goals.set(id(col.get(e.p.x) as number, row.get(e.p.y) as number, headingOf(scale(SIDE_DIR[e.side], -1))), e.side);
 
-	const others = placed.filter((s) => s.link.id !== c.id);
 	for (let steps = 0; steps < MAX_STEPS; steps++) {
+		budget.steps--;
 		const key = heap.pop();
 		if (key === null) return null;
-		if (done.has(key)) continue;
-		done.add(key);
+		if (done[key]) continue;
+		done[key] = 1;
 		const h = key % 4;
 		const at = (key - h) / 4;
 		const [i, j] = [at % xs.length, Math.floor(at / xs.length)];
 		const here = { x: xs[i], y: ys[j] };
 		const side = goals.get(key);
 		if (side) return withPath(c, key, came, xs, ys, side);
-		const base = cost.get(key) as number;
+		const base = cost[key];
 		HEADINGS.forEach((d, n) => {
 			if (n === (h ^ 1)) return; // straight back
 			if (n !== h) offer(id(i, j, n), base + BEND, here, key);
@@ -142,21 +140,65 @@ function search(c: ConnectorElement, blocks: ReadonlyMap<string, BlockElement>, 
 		const [ni, nj] = [i + d.x, j + d.y];
 		if (ni < 0 || nj < 0 || ni >= xs.length || nj >= ys.length) continue;
 		const next = { x: xs[ni], y: ys[nj] };
-		if (walls.some((w) => segmentCrossesBox(here, next, w))) continue;
-		let value = base + dist(here, next);
-		for (const s of others) {
-			if (!mayShare(s.link, c)) value += shared(here, next, s) * OVERLAP;
-			if (crosses(here, next, s)) value += CROSSING;
-		}
-		offer(id(ni, nj, h), value, next, key);
+		const stretch = (d.x ? right : down)[Math.min(j, nj) * xs.length + Math.min(i, ni)];
+		if (stretch < Infinity) offer(id(ni, nj, h), base + stretch, next, key);
 	}
 	return null;
 }
 
-function withPath(c: ConnectorElement, end: number, came: ReadonlyMap<number, number>, xs: readonly number[], ys: readonly number[], toSide: Side): ConnectorElement {
+/** What it costs to go from each crossing of the lines to the next one, rightward and downward; Infinity through a block. */
+function stretches(c: ConnectorElement, xs: readonly number[], ys: readonly number[], walls: readonly Bounds[], placed: readonly Segment[]): { right: Float64Array; down: Float64Array } {
+	const w = xs.length;
+	const right = new Float64Array(w * ys.length).fill(Infinity);
+	const down = new Float64Array(w * ys.length).fill(Infinity);
+	for (let j = 0; j < ys.length; j++) {
+		for (let i = 0; i < w; i++) {
+			if (i + 1 < w) right[j * w + i] = xs[i + 1] - xs[i];
+			if (j + 1 < ys.length) down[j * w + i] = ys[j + 1] - ys[j];
+		}
+	}
+	/** The stretches along `line` that touch (from, to) by more than a point. */
+	const spans = (line: readonly number[], from: number, to: number, run: (i: number) => void) => {
+		for (let i = Math.max(0, after(line, from) - 1); i + 1 < line.length && line[i] < to; i++) if (line[i + 1] > from) run(i);
+	};
+	/** The lines strictly between `from` and `to`. */
+	const between = (line: readonly number[], from: number, to: number, run: (i: number) => void) => {
+		for (let i = after(line, from); i < line.length && line[i] < to; i++) run(i);
+	};
+	for (const b of walls) {
+		between(ys, b.y, b.y + b.height, (j) => spans(xs, b.x, b.x + b.width, (i) => void (right[j * w + i] = Infinity)));
+		between(xs, b.x, b.x + b.width, (i) => spans(ys, b.y, b.y + b.height, (j) => void (down[j * w + i] = Infinity)));
+	}
+	for (const s of placed) {
+		const flat = Math.abs(s.a.y - s.b.y) < 0.5;
+		const [along, across, going, passing] = flat ? [xs, ys, right, down] : [ys, xs, down, right];
+		const [from, to] = flat ? [Math.min(s.a.x, s.b.x), Math.max(s.a.x, s.b.x)] : [Math.min(s.a.y, s.b.y), Math.max(s.a.y, s.b.y)];
+		const at = flat ? s.a.y : s.a.x;
+		const cell = (p: number, q: number) => (flat ? q * w + p : p * w + q);
+		if (!mayShare(s.link, c)) {
+			between(across, at - 4, at + 4, (q) => spans(along, from, to, (p) => void (going[cell(p, q)] += (Math.min(to, along[p + 1]) - Math.max(from, along[p])) * OVERLAP)));
+		}
+		const q = after(across, at) - 1;
+		if (q >= 0 && q + 1 < across.length) between(along, from, to, (p) => void (passing[cell(p, q)] += CROSSING));
+	}
+	return { right, down };
+}
+
+/** Index of the first number in the sorted list that is larger than `v`. */
+function after(line: readonly number[], v: number): number {
+	let [lo, hi] = [0, line.length];
+	while (lo < hi) {
+		const mid = (lo + hi) >> 1;
+		if (line[mid] > v) hi = mid;
+		else lo = mid + 1;
+	}
+	return lo;
+}
+
+function withPath(c: ConnectorElement, end: number, came: Int32Array, xs: readonly number[], ys: readonly number[], toSide: Side): ConnectorElement {
 	const points: Point[] = [];
 	let first = end;
-	for (let key = end; key >= 0; key = came.get(key) ?? -1) {
+	for (let key = end; key >= 0; key = came[key]) {
 		const at = (key - (key % 4)) / 4;
 		points.unshift({ x: xs[at % xs.length], y: ys[Math.floor(at / xs.length)] });
 		first = key;

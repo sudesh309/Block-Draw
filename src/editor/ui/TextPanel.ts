@@ -7,7 +7,7 @@ import { shortcut } from "../commands";
 import { clearEl, el } from "../dom";
 import type { Editor } from "../Editor";
 import { readPastedDiagram } from "../pasteDiagram";
-import { iconButton } from "./controls";
+import { besidePanels, iconButton } from "./controls";
 
 /** Typing pauses this long before the drawing follows. */
 const PAUSE = 400;
@@ -94,12 +94,8 @@ export class TextPanel {
 	toggle(open = !this.isOpen()): void {
 		if (open === this.isOpen()) return;
 		if (!open) this.apply();
-		const wasFitted = this.ed.elements.length > 0 && this.ed.view.isFitted();
-		this.el.classList.toggle("is-open", open);
-		// "Zoom to fit" uses the space beside the panel, unless the panel leaves hardly any.
-		const width = open ? this.el.offsetWidth + 10 : 0;
-		this.ed.view.covered = width < this.ed.view.viewSize().width / 2 ? width : 0;
-		if (wasFitted) this.ed.zoomToFit({ animate: true });
+		if (open) this.ed.toolbar.explain.toggle(false);
+		besidePanels(this.ed, () => this.el.classList.toggle("is-open", open));
 		this.shown = null;
 		if (open) {
 			this.update();

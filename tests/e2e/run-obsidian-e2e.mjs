@@ -213,18 +213,14 @@ test("vault trust prompt enables the plugin", async () => {
 		});
 	}
 	await waitFor(() => page.evaluate(() => !!window.app.plugins.plugins["block-draw"]), "plugin to load");
-	// Older versions open Settings → Community plugins after trusting the vault.
+	// Trusting the vault opens Settings, sooner or later: over the canvas in older versions, in a window of
+	// its own in newer ones. Wait for it, or it opens during a later test and takes its clicks.
+	const settings = () => page.evaluate(() => window.activeWindow !== window || !!document.querySelector(".modal.mod-settings"));
+	await waitFor(settings, "Settings to open", 6000).catch(() => undefined);
+	await page.evaluate(() => window.app.setting.close());
+	await waitFor(async () => !(await settings()), "Settings to close");
 	for (let i = 0; i < 3 && (await page.isVisible(".modal-container")); i++) {
 		await page.keyboard.press("Escape");
-		await sleep(200);
-	}
-	// Newer versions open Settings in a window of its own, a moment later; dialogs would open in that window.
-	for (let i = 0; i < 10; i++) {
-		if (await page.evaluate(() => window.activeWindow !== window)) {
-			await page.evaluate(() => window.app.setting.close());
-			await waitFor(() => page.evaluate(() => window.activeWindow === window), "the settings window to close");
-			break;
-		}
 		await sleep(200);
 	}
 	print(`    Obsidian ${await page.evaluate(() => window.require("electron").ipcRenderer.sendSync("version"))}`);
@@ -934,6 +930,30 @@ test("the text panel draws while typing, and what it draws is saved", async () =
 	assert.deepEqual(list.find((e) => e.title === "Order service").properties, [["owner", "Orders team"]]);
 	assert.equal(list.filter((e) => e.type === "connector").length, 3);
 	assert.equal(list.filter((e) => e.type === "frame").length, 1);
+});
+
+test("explain, big picture and test yourself work in Obsidian and leave the file alone", async () => {
+	const text = () => page.evaluate(() => window.app.vault.read(window.app.workspace.getActiveFile()));
+	const before = await text();
+	const root = ".workspace-leaf.mod-active";
+	await page.keyboard.press("Escape");
+	await page.keyboard.press("Shift+E");
+	await page.waitForSelector(`${root} .bd-explain-step`);
+	await page.keyboard.press("ArrowRight");
+	await page.keyboard.press("ArrowRight");
+	await sleep(500);
+	assert.match(await page.innerText(`${root} .bd-explain-step.is-active`), /^Order service \(Go\)/);
+	await shot("e2e-explain");
+	await page.keyboard.press("Shift+B");
+	await page.waitForSelector(`${root} .bd-study.is-open svg`);
+	await shot("e2e-big-picture");
+	await page.keyboard.press("Escape");
+	await page.keyboard.press("Shift+Q");
+	assert.match(await page.textContent(`${root} .bd-study-line`), /^Where is /);
+	await shot("e2e-quiz");
+	await page.keyboard.press("Escape");
+	await sleep(2500);
+	assert.equal(await text(), before);
 });
 
 test("a note preview appears once its drawing exists, says so when it is renamed or deleted, and is drawn once after quick saves", async () => {

@@ -47,3 +47,9 @@ export function isTextInput(target: EventTarget | null): boolean {
 	}
 	return false;
 }
+
+/** Where in the drawing an SVG shows the mouse is. */
+export function pointInSvg(svg: SVGSVGElement, e: MouseEvent): { x: number; y: number } | null {
+	const m = svg.getScreenCTM();
+	return m && new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse());
+}
