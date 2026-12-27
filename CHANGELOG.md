@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 1.0.0
+
+Version 1.0. Drawings can be written as text, and three new views help people understand them. The file format is the same: all your drawings open as before.
 
 - **Diagrams as text.** Write `Shop website -> Order service: checkout` in a `blockdraw` code block and the note shows the diagram. Types, shapes, frames, properties, links to notes, colors and themes can all be written. [docs/TEXT.md](docs/TEXT.md) has the whole language on one page.
 - **Text panel (Shift+T).** Shows a drawing as text and changes it as you type; changes on the canvas show up in the text. Blocks you placed stay where they are, with their colors, pictures and comments. New ones go into free space next to what they are linked to, and a full frame grows.
