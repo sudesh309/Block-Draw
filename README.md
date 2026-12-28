@@ -94,8 +94,18 @@ Click the download icon in the toolbar and pick a format:
 | A spreadsheet that lists the blocks and connections | Excel or Google Sheets, one tab per frame |
 | A diagram as text, for a wiki or a code repository | Mermaid, PlantUML or Graphviz DOT |
 | Data for another tool | JSON, GraphML or RDF (Turtle) |
+| Answers from an AI | [Facts for a chat, or knowledge for RAG](#let-an-ai-answer-from-your-drawings) |
 
 PNG, SVG, Excel and the text formats work right away. The two Google exports need a one-time setup in your own Google account, and it takes several steps. The [setup guide](https://github.com/sudesh309/Block-Draw/blob/main/docs/DESIGN.md#setting-up-google-sheets-export) goes through them one by one.
+
+## Let an AI answer from your drawings
+
+AI tools can't read a drawing, so what you drew stays invisible to them. Block Draw can write it down as short facts that they can find and quote.
+
+- **For one question:** choose **Copy facts for an AI chat** in the export menu, paste it into any chat and ask. The text tells the AI to answer from your drawing only, and to say so when the answer isn't there.
+- **For all your drawings:** run the command **Build AI knowledge from all drawings**. It makes a folder of notes for AI plugins in Obsidian, and a `knowledge.jsonl` file for your own RAG system. A setting keeps it up to date while you draw.
+
+Block Draw sends nothing anywhere, but the AI tool you use may. The facts include your comments. [How it works, and how to get better answers](https://github.com/sudesh309/Block-Draw/blob/main/docs/AI.md).
 
 ## Other things you might use
 

@@ -19,6 +19,14 @@ export class Notice {
 	hide(): void {}
 }
 
+export class TFile {}
+export class TFolder {}
+
+export const normalizePath = (path: string): string => path.replace(/\\/g, "/").replace(/\/{2,}/g, "/").replace(/^\/|\/$/g, "") || "/";
+
+/** Never runs what it delays: the tests call it themselves. */
+export const debounce = () => Object.assign(() => {}, { cancel: () => {} });
+
 export const Platform = { isDesktopApp: true, isMobile: false, isMobileApp: false };
 
 /** The unit tests stand in for Obsidian before 1.13 unless a test calls the newer API itself. */

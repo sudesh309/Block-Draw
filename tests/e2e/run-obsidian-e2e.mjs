@@ -615,7 +615,7 @@ test("settings tab renders and tests the bridge connection", async () => {
 			for (const p of page.context().pages()) if ((await headingsOf(p)).length) return p;
 			return null;
 		}, "settings window");
-		assert.deepEqual(await headingsOf(settingsPage), ["Drawings", "Touch and pen", "Export", "Google Sheets and Slides"]);
+		assert.deepEqual(await headingsOf(settingsPage), ["Drawings", "Touch and pen", "Export", "AI knowledge", "Google Sheets and Slides"]);
 		const tabletRow = await settingsPage.evaluate(() => {
 			const row = [...document.querySelectorAll(".setting-item")].find((r) => r.querySelector(".setting-item-name")?.textContent === "Tablet mode");
 			return row ? { value: row.querySelector("select")?.value ?? null, desc: row.querySelector(".setting-item-description")?.textContent ?? "" } : null;
@@ -954,6 +954,41 @@ test("explain, big picture and test yourself work in Obsidian and leave the file
 	await page.keyboard.press("Escape");
 	await sleep(2500);
 	assert.equal(await text(), before);
+});
+
+test("AI knowledge is written for all drawings, follows a change, and copies as facts", async () => {
+	const names = () => page.evaluate(() => window.app.vault.getFiles().map((f) => f.path).filter((p) => p.startsWith("AI knowledge/")));
+	const settings = (on) =>
+		page.evaluate(async (on) => {
+			const p = window.app.plugins.plugins["block-draw"];
+			p.settings.knowledgeAuto = on;
+			await p.saveSettings();
+		}, on);
+	await page.evaluate(async () => {
+		await window.app.vault.create("RAG.blockdraw", JSON.stringify({ type: "block-draw", version: 1, elements: [{ id: "a", type: "block", x: 0, y: 0, title: "Ledger", description: "Holds every payment" }] }));
+	});
+	await command("block-draw:build-ai-knowledge");
+	const note = "AI knowledge/RAG knowledge.md";
+	await waitFor(async () => (await names()).includes(note) && (await names()).some((p) => p.endsWith("knowledge.jsonl")), "the knowledge files");
+	assert.match(await readFile(note), /## Ledger\n\nLedger is a block in the drawing “RAG”\.\nHolds every payment\./);
+	const rows = (await readFile("AI knowledge/knowledge.jsonl")).trim().split("\n").map((l) => JSON.parse(l));
+	assert.ok(rows.some((r) => r.id === "RAG.blockdraw#a" && r.metadata.url.startsWith("obsidian://open?vault=")));
+	assert.ok(rows.some((r) => r.metadata.title === "Order service"), "and the other drawings");
+
+	await settings(true);
+	await page.evaluate(() => window.app.vault.process(window.app.vault.getAbstractFileByPath("RAG.blockdraw"), (t) => t.replace("every payment", "every refund")));
+	await waitFor(async () => (await readFile(note)).includes("Holds every refund."), "the note to follow the change");
+	await page.evaluate(() => window.app.vault.delete(window.app.vault.getAbstractFileByPath("RAG.blockdraw")));
+	await waitFor(async () => !(await names()).includes(note), "the note of the deleted drawing to go");
+	await settings(false);
+
+	await page.evaluate(() => {
+		window.__copied = null;
+		navigator.clipboard.writeText = async (t) => void (window.__copied = t);
+	});
+	await command("block-draw:copy-knowledge");
+	assert.match(await page.evaluate(() => window.__copied), /^Answer my questions from the facts below only[\s\S]*Order service is of type “Go”/);
+	await page.evaluate(() => window.app.vault.delete(window.app.vault.getAbstractFileByPath("AI knowledge"), true));
 });
 
 test("a note preview appears once its drawing exists, says so when it is renamed or deleted, and is drawn once after quick saves", async () => {

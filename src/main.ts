@@ -8,6 +8,7 @@ import { registerEmbeds } from "./obsidian/embed";
 import { EXPORTERS, exporterRows, type ExportJob, type ExportKind } from "./obsidian/exporters";
 import type { ExportContext } from "./obsidian/exports";
 import { GoogleAuth } from "./obsidian/googleAuth";
+import { KnowledgeFiles } from "./obsidian/knowledgeFiles";
 import type { BlockDrawHost } from "./obsidian/plugin";
 import { BlockDrawSettingTab } from "./obsidian/SettingTab";
 import { getPath, loadSettings, settingsToSave, type Capability, type SecretStore, type StoredSettings } from "./kernel/settings";
@@ -23,6 +24,7 @@ export default class BlockDrawPlugin extends Plugin implements BlockDrawHost {
 	private secrets!: SecretStore;
 	auth!: GoogleAuth;
 	webFonts!: WebFontLoader;
+	knowledge!: KnowledgeFiles;
 	/** Value of the "Load web fonts" setting that was last applied. */
 	private webFontsOn = false;
 
@@ -32,6 +34,13 @@ export default class BlockDrawPlugin extends Plugin implements BlockDrawHost {
 			clientId: this.settings.sheets.oauthClientId,
 			clientSecret: this.settings.sheets.oauthClientSecret,
 		}));
+
+		this.knowledge = new KnowledgeFiles(this.app, {
+			folder: () => this.settings.knowledgeFolder,
+			auto: () => this.settings.knowledgeAuto,
+			open: (file) => this.viewFor(file)?.shownDrawing(file) ?? null,
+		});
+		this.app.workspace.onLayoutReady(() => this.knowledge.watch(this));
 
 		this.registerView(VIEW_TYPE, (leaf) => new BlockDrawView(leaf, this));
 		this.registerExtensions([FILE_EXTENSION], VIEW_TYPE);
@@ -226,6 +235,12 @@ export default class BlockDrawPlugin extends Plugin implements BlockDrawHost {
 			id: "insert-text-diagram",
 			name: "Insert a diagram written as text",
 			editorCallback: (editor: MarkdownEditor) => editor.replaceSelection("```blockdraw\nShop website -> Order service: checkout\nOrder service -> Orders [PostgreSQL] (database)\n```\n"),
+		});
+
+		this.addCommand({
+			id: "build-ai-knowledge",
+			name: "Build AI knowledge from all drawings",
+			callback: () => void this.knowledge.update(true),
 		});
 
 		const withView = (id: string, name: string, run: (view: BlockDrawView) => void) =>

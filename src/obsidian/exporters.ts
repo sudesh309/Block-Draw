@@ -3,7 +3,7 @@ import type { Capability } from "../kernel/settings";
 import { parseDrawing, serializeDrawing } from "../model/file";
 import type { DrawingFile } from "../model/types";
 import type { BlockDrawView } from "./BlockDrawView";
-import { copyDiagramText, copyJson, copyMermaid, exportGoogleSheets, exportGoogleSlides, exportGraphFile, exportOntologyFile, exportJsonFile, exportPngFile, exportSvgFile, exportXlsxFile, type ExportContext } from "./exports";
+import { copyDiagramText, copyJson, copyKnowledge, exportKnowledgeNote, copyMermaid, exportGoogleSheets, exportGoogleSlides, exportGraphFile, exportOntologyFile, exportJsonFile, exportPngFile, exportSvgFile, exportXlsxFile, type ExportContext } from "./exports";
 
 export interface ExportJob {
 	file: TFile;
@@ -194,6 +194,23 @@ export const EXPORTERS = {
 		menus: ["view", "file"],
 		run: async (ctx, { file, drawing }) => {
 			await exportOntologyFile(ctx, file, drawing, "ttl");
+		},
+	},
+	"copy-knowledge": {
+		label: "Copy facts for an AI chat",
+		icon: "bot",
+		command: { id: "copy-knowledge", name: "Copy facts for an AI chat" },
+		menus: ["view"],
+		separator: true,
+		run: (_ctx, { file, drawing }) => copyKnowledge(file, drawing),
+	},
+	knowledge: {
+		label: "Export knowledge for AI (.md)",
+		icon: "bot",
+		command: { id: "export-knowledge", name: "Export knowledge for AI (.md)" },
+		menus: ["view", "file"],
+		run: async (ctx, { file, drawing }) => {
+			await exportKnowledgeNote(ctx, file, drawing);
 		},
 	},
 	png: {

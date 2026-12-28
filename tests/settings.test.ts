@@ -46,7 +46,7 @@ const DEFAULTS_046 = {
 };
 
 /** Settings added since 0.4.6, with their defaults. */
-const ADDED_SINCE_046 = { tabletMode: "auto", fingerAction: "draw" };
+const ADDED_SINCE_046 = { tabletMode: "auto", fingerAction: "draw", knowledgeFolder: "AI knowledge", knowledgeAuto: false };
 
 describe("the SETTINGS table", () => {
 	it("reproduces the 0.4.6 defaults, plus the settings added since", () => {

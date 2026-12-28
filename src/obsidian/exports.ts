@@ -9,6 +9,7 @@ import { exportJsonText } from "../export/json";
 import { buildWorkbook } from "../export/workbook/layout";
 import { writeXlsx } from "../export/workbook/xlsx";
 import { writeDiagram } from "../model/diagramWrite";
+import { buildKnowledge, knowledgeNote, knowledgePrompt, type Passage } from "../model/knowledge";
 import { parseLink } from "../model/links";
 import { ontologyJson, ontologyTurtle } from "../model/ontology";
 import { isFrame, type DrawingFile } from "../model/types";
@@ -93,6 +94,26 @@ export async function exportOntologyFile(ctx: ExportContext, source: TFile, draw
 	const path = await exportPath(ctx, source, `${safeName(source.basename)}.ontology.${format}`);
 	const file = await writeText(ctx.app, path, text);
 	new Notice(`Exported the ontology to ${file.path}`);
+	return file;
+}
+
+function knowledgeOf(source: TFile, drawing: DrawingFile): Passage[] {
+	const passages = buildKnowledge([{ path: source.path, name: source.basename, elements: drawing.elements }]);
+	if (!passages.length) throw new Error("The drawing holds no text yet.");
+	return passages;
+}
+
+/** Copies what the drawing says, with the instruction to answer from it only. */
+export async function copyKnowledge(source: TFile, drawing: DrawingFile): Promise<void> {
+	await navigator.clipboard.writeText(knowledgePrompt(knowledgeOf(source, drawing)));
+	new Notice("Facts copied: paste them into an AI chat and add your question.");
+}
+
+/** Writes what this drawing says as a note, for AI tools that take files. */
+export async function exportKnowledgeNote(ctx: ExportContext, source: TFile, drawing: DrawingFile): Promise<TFile> {
+	const path = await exportPath(ctx, source, `${safeName(source.basename)} knowledge.md`);
+	const file = await writeText(ctx.app, path, knowledgeNote(knowledgeOf(source, drawing)));
+	new Notice(`Exported the knowledge to ${file.path}`);
 	return file;
 }
 

@@ -133,6 +133,7 @@ export class BlockDrawSettingTab extends PluginSettingTab {
 			{ heading: "Drawings", rows: this.drawingRows() },
 			{ heading: "Touch and pen", rows: this.touchRows() },
 			{ heading: "Export", rows: this.exportRows() },
+			{ heading: "AI knowledge", rows: this.knowledgeRows() },
 			{ heading: "Google Sheets and Slides", rows: this.sheetsRows() },
 		];
 	}
@@ -225,6 +226,16 @@ export class BlockDrawSettingTab extends PluginSettingTab {
 
 	private exportRows(): Row[] {
 		return [this.row("exportFolder"), this.row("jsonFormat")];
+	}
+
+	private knowledgeRows(): Row[] {
+		const build = () => {
+			void this.plugin.knowledge.update(true);
+		};
+		const button = (st: Setting) => {
+			st.addButton((b) => b.setButtonText("Build now").onClick(build));
+		};
+		return [this.row("knowledgeFolder", { extra: button }), this.row("knowledgeAuto", { changed: () => this.s.knowledgeAuto && build() })];
 	}
 
 	private sheetsRows(): Row[] {

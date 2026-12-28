@@ -178,6 +178,11 @@ export class BlockDrawView extends TextFileView {
 		return { ...this.meta, elements: [...(this.editor?.getElements() ?? [])] };
 	}
 
+	/** The drawing as shown, with edits that are not saved yet; null when this view does not show `file`. */
+	shownDrawing(file: TFile): DrawingFile | null {
+		return this.shows(file) ? this.getDrawing() : null;
+	}
+
 	/** Whether this view shows `file` right now: during a long export it may have been closed or switched. */
 	shows(file: TFile): boolean {
 		return this.editor !== null && !this.loadError && this.file === file;

@@ -43,6 +43,10 @@ export interface BlockDrawSettings {
 	tabletMode: TabletMode;
 	/** In tablet mode, what dragging one finger does. */
 	fingerAction: EditorOptions["fingerAction"];
+	/** Folder for what AI tools look up. */
+	knowledgeFolder: string;
+	/** Write the knowledge again when a drawing changes. */
+	knowledgeAuto: boolean;
 	sheets: SheetsSettings;
 }
 
@@ -136,6 +140,22 @@ export const SETTINGS: readonly (SettingDef & { key: SettingKey })[] = [
 			{ value: "structured", label: "Structured" },
 			{ value: "raw", label: "Raw drawing" },
 		],
+	},
+	{
+		key: "knowledgeFolder",
+		type: "folder",
+		name: "Folder for AI knowledge",
+		desc: "Block Draw writes what your drawings say here: one note for each drawing, for AI plugins in Obsidian, and knowledge.jsonl for other tools. Nothing is sent anywhere.",
+		default: "AI knowledge",
+		emptyAs: "AI knowledge",
+		placeholder: "AI knowledge",
+	},
+	{
+		key: "knowledgeAuto",
+		type: "toggle",
+		name: "Keep the AI knowledge up to date",
+		desc: "Writes it again a few seconds after a drawing changes, and removes the note of a deleted drawing. Off: use the command “Build AI knowledge from all drawings”.",
+		default: false,
 	},
 	{
 		key: "sheets.method",

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- **Knowledge for AI.** *Build AI knowledge from all drawings* writes what your drawings say as short passages that an AI can find and quote: a note for each drawing, for AI plugins in Obsidian, and `knowledge.jsonl` for vector databases. A setting keeps them up to date. Nothing is sent anywhere. [docs/AI.md](docs/AI.md) explains it.
+- **Copy facts for an AI chat**, in the export menu: the facts of one drawing, with the instruction to answer from them only.
+- **Export knowledge for AI (.md)** writes the note for one drawing.
+
 ## 1.0.0
 
 Version 1.0. Drawings can be written as text, and three new views help people understand them. The file format is the same: all your drawings open as before.

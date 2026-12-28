@@ -20,7 +20,7 @@ export default defineConfig([
 				"warn",
 				{
 					brands: ["Google Sheets", "Google Slides", "Google Cloud", "Google Fonts", "Google", "Apps Script", "Excel", "Block Draw", "OAuth", "Space", "Shift", "Alt"],
-					acronyms: ["JSON", "SVG", "PNG", "URL", "API", "ID"],
+					acronyms: ["JSON", "SVG", "PNG", "URL", "API", "ID", "AI"],
 					ignoreRegex: ["^https?://"],
 				},
 			],
