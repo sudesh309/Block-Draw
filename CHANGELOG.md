@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 1.1.0
+
+An AI can now answer from your drawings. The file format is the same.
 
 - **Knowledge for AI.** *Build AI knowledge from all drawings* writes what your drawings say as short passages that an AI can find and quote: a note for each drawing, for AI plugins in Obsidian, and `knowledge.jsonl` for vector databases. A setting keeps them up to date. Nothing is sent anywhere. [docs/AI.md](docs/AI.md) explains it.
 - **Copy facts for an AI chat**, in the export menu: the facts of one drawing, with the instruction to answer from them only.
